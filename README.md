@@ -9,6 +9,9 @@ Front-end-only practice tool for first-semester nursing students: read the order
 ## Deploy on GitHub Pages
 Repo **Settings → Pages → Source: GitHub Actions**, then push to `main`. The workflow validates the bank and publishes `index.html`, `css/`, `js/`.
 
+## Branding
+The header uses the Mimic Health lockup from the `scsimhardware` repository (`src/shared/brand.ts` and `brand.css`, guide in `docs/branding.md`): forest-green bar `#16302B`, chameleon mark, "mimic" wordmark and a teal letter-spaced product title (MATH). Text is set in Nunito from Google Fonts.
+
 ## Adding drugs
 Edit `js/data.js` (`INJECTABLES`, `INSULINS`, `RECONS`, `ORALS`) or `js/iv.js` (`IV_FLUIDS`, `IV_PIGGYBACKS`, `IV_DRIPS`, `DROP_FACTORS`). Doses that can't be measured on a real syringe are filtered out automatically. Then run `node tests/validate.js`. `node scripts/export-bank.js > bank.csv` lists every question.
 

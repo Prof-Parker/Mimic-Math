@@ -4,6 +4,9 @@
   --ok: #1b7f45; --ok-bg: #e6f5ec; --bad: #b3261e; --bad-bg: #fdecea; --focus: #1d4ed8;
   --glass: rgba(210, 232, 240, .45); --fluid: rgba(80, 170, 220, .55);
   --radius: 14px;
+  /* Mimic Health brand bar (scsimhardware docs/branding.md) */
+  --forest: #16302b; --forest-edge: #2f5a50; --teal: #6fd6c8; --cream: #f3f8ee;
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -15,7 +18,7 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font); }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 .5rem; }
 h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -23,10 +26,15 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .muted { color: var(--muted); } .small { font-size: .85rem; }
 
-.site-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: var(--brand); color: var(--brand-ink); }
-.brand { color: inherit; font-weight: 700; font-size: 1.25rem; text-decoration: none; }
-.logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.2); margin-right: 4px; }
-.tag { opacity: .9; font-size: .9rem; }
+/* Mimic Health header lockup: forest bar, chameleon mark, "mimic" wordmark and a teal product title
+   that copies the logo's "HEALTH" line (from scsimhardware src/shared/brand.css) */
+.site-header { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding: 12px max(16px, env(safe-area-inset-left)); background: var(--forest); border-bottom: 1px solid var(--forest-edge); color: var(--cream); }
+.logo { display: flex; align-items: flex-end; gap: 8px; text-decoration: none; }
+.brand-mark { align-self: center; width: 46px; height: 34px; }
+.brand-word { width: 90px; height: 26px; }
+.brand-title { margin: 0 0 1px 6px; font: 400 .84rem/1 var(--font); letter-spacing: .3em; text-transform: uppercase; color: var(--teal); }
+.tag { color: var(--teal); opacity: .75; font-size: .85rem; }
+@media (max-width: 520px) { .brand-mark { width: 38px; height: 28px; } .tag { display: none; } }
 #app { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .site-footer { max-width: 1100px; margin: 0 auto; padding: 8px 16px 32px; color: var(--muted); font-size: .8rem; }
 
@@ -124,7 +132,7 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 .syr-barrel { stroke: #3f5560; stroke-width: 1.8; stroke-linejoin: round; }
 .syr-fluid { fill: var(--fluid); }
 .syr-tick { stroke: #26373d; stroke-width: 1.2; } .syr-tick.major { stroke-width: 1.8; }
-.syr-num { font: 600 17px system-ui, sans-serif; fill: var(--ink); } .syr-unit { font: 700 13px system-ui, sans-serif; fill: var(--muted); letter-spacing: .06em; }
+.syr-num { font: 600 17px var(--font); fill: var(--ink); } .syr-unit { font: 700 13px var(--font); fill: var(--muted); letter-spacing: .06em; }
 .syr-rod-wing { fill: rgba(190,205,212,.35); stroke: #8a99a0; stroke-width: 1; }
 .syr-rod { fill: #dbe4e8; stroke: #7b8a91; stroke-width: 1.2; }
 .syr-flange, .syr-pad { fill: #dfe7ea; stroke: #6b7a80; stroke-width: 1.5; }
