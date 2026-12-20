@@ -20,8 +20,20 @@
     const s = {
       on: !!ctx.primary, screen: ctx.primary ? 'run' : 'off', ctxName: 'PRIM', menuIdx: 0, msg: null, edit: null,
       prim: ctx.primary ? { rate: ctx.primary.rate, vtbi: ctx.primary.vtbi, time: null } : { rate: null, vtbi: null, time: null },
-      pigy: null, running: !!ctx.primary, runCtx: 'PRIM', touched: false, primProgrammed: false, last: { rate: 50, vtbi: 250 }, pgyAuto: true
+      pigy: null, running: !!ctx.primary, runCtx: 'PRIM', touched: false, primProgrammed: false, last: { rate: 50, vtbi: 250 }, pgyAuto: true,
+      fill: ctx.primary ? 1 : 0, timer: null // fill: fraction of the line primed with fluid
     };
+    /* Priming runs until the student stops it with OK, as on the pump; the line fills in about 4 s. */
+    function startPriming() {
+      s.screen = 'priming'; s.touched = true;
+      s.timer = setInterval(() => {
+        if (!host.isConnected || s.screen !== 'priming') { clearInterval(s.timer); s.timer = null; return; }
+        s.fill = Math.min(1, s.fill + 0.025);
+        render();
+      }, 100);
+    }
+    function stopPriming() { clearInterval(s.timer); s.timer = null; s.screen = 'prime'; }
+    const lineBar = () => '<div class="bb-line" role="img" aria-label="Line ' + Math.round(s.fill * 100) + '% primed"><i style="width:' + Math.round(s.fill * 100) + '%"></i></div>';
     const LINE = 'Infusomat Space Line';
     const cur = () => (s.ctxName === 'PIGY' ? s.pigy : s.prim);
     const menuItems = () => (s.pigy ? [s.ctxName === 'PIGY' ? 'Change to PRIM' : 'Change to PGY', 'Rate', 'VTBI', 'Time', 'Special Functions', 'Options', 'Status']
@@ -79,6 +91,7 @@
         const t = cur();
         if (!t.rate) return flash('Please enter a rate', 'menu');
         if (s.ctxName === 'PIGY' && !t.vtbi) return flash('Please enter VTBI for the piggyback', 'menu');
+        if (s.fill < 1) { s.running = false; return flash('Air in line! Infusion stopped. Disconnect the patient and prime the line completely before starting.', 'prime'); }
         s.running = true; s.runCtx = s.ctxName; s.screen = 'run'; s.touched = true;
         if (s.ctxName === 'PRIM') s.primProgrammed = s.primProgrammed || !ctx.primary;
         return;
@@ -87,9 +100,9 @@
         case 'selftest': return;
         case 'line': if (k === 'right' || k === 'ok') s.screen = 'prime'; return;
         case 'prime':
-          if (k === 'up') { s.screen = 'priming'; render(); setTimeout(() => { if (s.screen === 'priming') { s.screen = 'prime'; render(); } }, 900); return; }
-          if (k === 'down') s.screen = 'last'; return;
-        case 'priming': if (k === 'ok') s.screen = 'prime'; return;
+          if (k === 'up') return startPriming();
+          if (k === 'down') s.screen = s.primProgrammed || s.prim.rate ? 'menu' : 'last'; return;
+        case 'priming': if (k === 'ok') stopPriming(); return;
         case 'last':
           if (k === 'up') { s.prim = { rate: s.last.rate, vtbi: s.last.vtbi, time: s.last.vtbi / s.last.rate }; s.screen = 'menu'; s.menuIdx = 0; }
           if (k === 'down') { s.screen = 'firstVtbi'; openEdit('vtbi'); s.edit.back = 'firstVtbi'; }
@@ -155,8 +168,8 @@
       switch (s.screen) {
         case 'selftest': return '<div class="bb-center">Self-test active<br><small>Software 686G</small></div>';
         case 'line': return headline() + '<div class="bb-body"><div>Line:</div><div class="bb-sel">' + LINE + '</div></div><div class="bb-help">Confirm line with ▶</div>';
-        case 'prime': return headline() + '<div class="bb-body"><div class="bb-q">Prime line?</div></div><div class="bb-help">▲ Yes &nbsp; ▼ No (continue)</div>';
-        case 'priming': return headline() + '<div class="bb-center">Priming…</div>';
+        case 'prime': return headline() + '<div class="bb-body"><div class="bb-q">Prime line?</div>' + lineBar() + '<div class="bb-muted">' + (s.fill >= 1 ? 'Fluid has reached the end of the line.' : s.fill > 0 ? 'Air still in the line.' : 'Line is empty.') + '</div></div><div class="bb-help">▲ Prime &nbsp; ▼ Continue</div>';
+        case 'priming': return headline() + '<div class="bb-body"><div class="bb-q">Priming…</div>' + lineBar() + '<div class="bb-muted">' + (s.fill >= 1 ? 'Fluid is dripping from the end of the line.' : 'Watch the fluid move down the line.') + '</div></div><div class="bb-help">Stop priming with OK</div>';
         case 'last': return headline() + '<div class="bb-body"><div class="bb-muted">Last therapy: ' + s.last.rate + ' mL/h</div><div class="bb-q">Use last therapy?</div></div><div class="bb-help">▲ Yes &nbsp; ▼ No</div>';
         case 'msg': return headline() + '<div class="bb-center bb-msg">' + esc(s.msg.text) + '</div><div class="bb-help">Confirm with OK</div>';
         case 'edit': {
@@ -200,6 +213,7 @@
       touched: () => s.touched,
       lock: () => { host.dataset.locked = '1'; host.querySelectorAll('button').forEach((b) => { b.disabled = true; }); },
       result: () => {
+        if (s.timer) stopPriming();
         if (s.pigy && (s.pigy.rate || s.pigy.vtbi)) return { mode: 'secondary', rate: s.pigy.rate, vtbi: s.pigy.vtbi, started: s.running && s.runCtx === 'PIGY', primaryRate: s.prim.rate };
         if (s.primProgrammed || (!ctx.primary && (s.prim.rate || s.running))) return { mode: 'primary', rate: s.prim.rate, vtbi: s.prim.vtbi, started: s.running && s.runCtx === 'PRIM', primaryRate: s.prim.rate };
         return { mode: null, rate: null, vtbi: null, started: false, primaryRate: s.prim.rate };

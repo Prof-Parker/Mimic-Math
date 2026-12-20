@@ -197,7 +197,8 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 .pump-pick { margin-bottom: 8px; }
 .pump-host { margin: 6px 0; }
 .pump { border-radius: 14px; padding: 12px; color: #1d2b30; user-select: none; -webkit-user-select: none; }
-.pump button { font: inherit; cursor: pointer; }
+.pump button { font: inherit; cursor: pointer; color: #1d2b30; -webkit-appearance: none; appearance: none; padding: 0 2px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.1; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pump button:active:not(:disabled) { filter: brightness(.9); }
 .pump button:disabled { cursor: default; opacity: .75; }
 .pump-foot { font-size: .7rem; color: #6b7a80; text-align: right; margin-top: 6px; grid-column: 1 / -1; }
 
@@ -223,6 +224,8 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 .bb-edit small { font: 600 .8rem system-ui, sans-serif; }
 .bb-run { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; }
 .bb-big { font: 800 2.4rem/1 system-ui, sans-serif; }
+.bb-line { height: 10px; border: 1px solid #44525a; border-radius: 5px; background: #fff; overflow: hidden; margin: 4px 0; }
+.bb-line i { display: block; height: 100%; background: #4aa3df; transition: width .1s linear; }
 .bb-help { font-size: .72rem; color: #334a63; border-top: 1px solid #9fb0bd; padding-top: 2px; }
 .bb-keys { display: flex; gap: 10px; align-items: center; }
 .bb-pad { display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); gap: 3px; }
@@ -256,7 +259,7 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 .al-caps span:not(:empty) { background: #10261c; color: #dfeee8; padding: 2px 4px; border-radius: 2px; }
 .al-caps.R span { text-align: right; }
 .al-centre { min-width: 0; }
-.al-keys { display: flex; gap: 10px; margin-top: 8px; align-items: flex-start; }
+.al-keys { display: flex; gap: 10px; margin-top: 8px; align-items: flex-start; justify-content: center; }
 .al-pad { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
 .al-pad button, .al-fn button, .al-lvp button { background: #fff; border: 1px solid #7d8a90; border-radius: 6px; min-height: 32px; font-size: .8rem; }
 .al-pad [data-k=clear] { font-size: .66rem; }

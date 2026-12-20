@@ -172,7 +172,7 @@
       '<p id="calcHint" class="muted small">' + (pump ? 'Pumps are programmed in mL/hr. Round to the nearest tenth if needed.' : 'Use the drop factor on the package of the set you chose. Round to the nearest whole drop.') + '</p>';
     if (pump) {
       html += stepHead(3, 'Program the pump') +
-        (q.product.primary ? '<p class="muted small">The primary infusion is already running on this pump. Program the IVPB so the primary resumes at ' + q.product.primary.rate + ' mL/hr when it is done.</p>' : '<p class="muted small">The set is loaded and primed. Turn the pump on and program the infusion.</p>') +
+        (q.product.primary ? '<p class="muted small">The primary infusion is already running on this pump. Program the IVPB so the primary resumes at ' + q.product.primary.rate + ' mL/hr when it is done.</p>' : '<p class="muted small">The set is loaded in the pump. Turn the pump on, prime the line if the pump asks, then program the infusion.</p>') +
         '<div class="row pump-pick" role="radiogroup" aria-label="Pump model">' + Object.keys(MM.PUMPS).map((k) => '<label class="choice"><input type="radio" name="pumpModel" value="' + k + '"' + (k === session.pump ? ' checked' : '') + '><span>' + esc(MM.PUMPS[k].label) + '</span></label>').join('') + '</div>' +
         '<div id="pumpHost" class="pump-host"></div>' +
         '<p class="muted small">This practice programs a basic infusion in mL/hr. In clinical practice, use the pump drug library for medications as your facility requires.</p>';
