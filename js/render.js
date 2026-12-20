@@ -39,7 +39,7 @@
       const pfs = /prefilled syringe/.test(p.pack);
       /* prefilled cartridge (e.g. Carpuject): needle cover, glass barrel with label, rubber stopper and threaded end */
       return '<div class="vial-wrap" role="img" aria-label="' + esc(q.order.drug) + ' ' + esc(concMain) + ' ' + esc(p.pack) + '">' +
-        '<div class="cart' + (pfs ? ' pfs' : '') + '"><div class="cart-cap"' + (pfs ? '' : ' style="background:' + p.cap + '"') + '></div><div class="cart-hub"></div>' +
+        '<div class="cart' + (pfs ? ' pfs' : '') + '"><div class="cart-cap"></div>' + (pfs ? '' : '<div class="cart-luer"></div>') + '<div class="cart-hub"></div>' +
         '<div class="cart-barrel"><div class="vial-label cart-label">' +
         '<div class="vl-top"><span>' + esc(pack) + '</span>' + (p.sched ? '<span class="sched">' + esc(p.sched) + '</span>' : '') + '</div>' +
         '<div class="vl-band" style="background:' + p.cap + ';color:' + bandInk + '">' + name.replace(/^Hydromorphone/, 'HYDROmorphone') + '</div>' +
@@ -185,12 +185,19 @@
     let tipX = X0;
     const shoulder = luer ? 10 : 14; /* the barrel tapers into the tip over this many px */
     if (luer) {
-      const collarL = X0 - 38, ch = h * 0.64;
+      const collarL = s.holder ? X0 - 58 : X0 - 38, ch = h * 0.64;
+      if (s.holder) {
+        /* Carpuject tip: white Luer-lock collars (the green cap is off while the dose is prepared and given) */
+        out += '<rect x="' + (collarL + 16) + '" y="' + f1(CY - h * 0.18) + '" width="16" height="' + f1(h * 0.36) + '" fill="url(#' + uid + 'p)" stroke="#9aa9b0" stroke-width="1.1"/>' +
+          '<rect x="' + (collarL + 30) + '" y="' + f1(CY - h * 0.36) + '" width="' + (28 - shoulder + 2) + '" height="' + f1(h * 0.72) + '" rx="5" fill="url(#' + uid + 'p)" stroke="#9aa9b0" stroke-width="1.2"/>' +
+          '<rect x="' + collarL + '" y="' + f1(CY - h * 0.32) + '" width="18" height="' + f1(h * 0.64) + '" rx="5" fill="url(#' + uid + 'p)" stroke="#9aa9b0" stroke-width="1.2"/>';
+      } else {
       /* central nozzle inside the threaded collar */
       out += '<rect x="' + (collarL - 6) + '" y="' + (CY - 5) + '" width="' + (38 - shoulder + 6) + '" height="10" rx="2" fill="url(#' + uid + 'n)" stroke="#6b7a80" stroke-width="1.2"/>';
       /* threaded collar */
       out += '<rect x="' + collarL + '" y="' + f1(CY - ch / 2) + '" width="' + (38 - shoulder + 4) + '" height="' + f1(ch) + '" rx="3" fill="url(#' + uid + 'b)" class="syr-collar"/>';
       for (let k = 1; k < 5; k++) out += '<path d="M' + (collarL + k * 5.5) + ' ' + f1(CY - ch / 2 + 2) + ' l3 ' + f1(ch - 4) + '" class="syr-thread"/>';
+      }
       tipX = collarL - 6;
       if (opts.needle === 'none') {
         out += '<rect x="' + (collarL - 34) + '" y="' + (CY - 11) + '" width="34" height="22" rx="4" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.5"/>' +
@@ -223,7 +230,7 @@
     /* fluid, plunger */
     const flangeX = X0 + W + TAIL;
     /* the Carpuject holder's plunger collar and green rod stay outside the cartridge */
-    const padX = s.holder ? flangeX + 28 : flangeX + 12 + Math.min(sx - X0, 100);
+    const padX = flangeX + (s.holder ? 26 : 12) + Math.min(sx - X0, 100);
     const padH = Math.max(h + 34, 62);
     if (tick > 0) out += '<path d="M' + X0 + ' ' + top + ' L' + sx + ' ' + top + ' L' + sx + ' ' + bot + ' L' + X0 + ' ' + bot + ' L' + (X0 - shoulder) + ' ' + (CY + tipH) + ' L' + (X0 - shoulder) + ' ' + (CY - tipH) + ' Z" class="syr-fluid"/>';
     /* rod: a cross-shaped section, so a thin bright web with fainter wings */
@@ -240,13 +247,11 @@
     /* finger flange (wide plate) and thumb pad (dished disc) */
     const fh = h + (insulin ? 18 : 28);
     if (s.holder) {
-      /* Carpuject holder: white collar at the end of the cartridge, white plunger collar and a ribbed green rod */
-      out += '<rect x="' + flangeX + '" y="' + f1(CY - h / 2 - 8) + '" width="24" height="' + (h + 16) + '" rx="6" fill="url(#' + uid + 'p)" stroke="#9aa9b0" stroke-width="1.2"/>' +
-        '<rect x="' + padX + '" y="' + f1(CY - h / 2 - 4) + '" width="20" height="' + (h + 8) + '" rx="5" fill="url(#' + uid + 'p)" stroke="#9aa9b0" stroke-width="1.2"/>' +
-        '<rect x="' + (padX + 20) + '" y="' + f1(CY - h * 0.22) + '" width="12" height="' + f1(h * 0.44) + '" fill="#2a8a44" stroke="#1d6b33" stroke-width="1"/>' +
-        '<rect x="' + (padX + 32) + '" y="' + f1(CY - h * 0.3) + '" width="66" height="' + f1(h * 0.6) + '" rx="' + f1(h * 0.12) + '" fill="#2f9a4c" stroke="#1d6b33" stroke-width="1.2"/>';
-      for (let k = 0; k < 12; k++) out += '<line x1="' + (padX + 38 + k * 5) + '" y1="' + f1(CY - h * 0.28) + '" x2="' + (padX + 38 + k * 5) + '" y2="' + f1(CY + h * 0.28) + '" stroke="#1d6b33" stroke-opacity=".55" stroke-width="1.6"/>';
-      out += '<rect x="' + (padX + 34) + '" y="' + f1(CY - h * 0.26) + '" width="62" height="' + f1(h * 0.12) + '" rx="2" fill="#fff" fill-opacity=".25"/>';
+      /* Carpuject: metal threaded end of the cartridge, where the holder's plunger rod screws into the stopper */
+      out += '<rect x="' + flangeX + '" y="' + f1(CY - h * 0.4) + '" width="18" height="' + f1(h * 0.8) + '" rx="3" fill="url(#' + uid + 'n)" stroke="#6b7a80" stroke-width="1.2"/>';
+      for (let k = 1; k < 4; k++) out += '<line x1="' + (flangeX + k * 4.5) + '" y1="' + f1(CY - h * 0.38) + '" x2="' + (flangeX + k * 4.5) + '" y2="' + f1(CY + h * 0.38) + '" stroke="#5b6a70" stroke-opacity=".6" stroke-width="1.2"/>';
+      /* holder plunger thumb press */
+      out += '<path d="M' + padX + ' ' + f1(CY - 6) + ' L' + (padX + 6) + ' ' + f1(CY - padH / 2) + ' L' + (padX + 14) + ' ' + f1(CY - padH / 2) + ' L' + (padX + 14) + ' ' + f1(CY + padH / 2) + ' L' + (padX + 6) + ' ' + f1(CY + padH / 2) + ' L' + padX + ' ' + f1(CY + 6) + ' Z" fill="url(#' + uid + 'p)" class="syr-pad"/>';
     } else {
     out += '<rect x="' + flangeX + '" y="' + f1(CY - fh / 2) + '" width="10" height="' + fh + '" rx="3" fill="url(#' + uid + 'p)" class="syr-flange"/>';
     out += '<path d="M' + padX + ' ' + f1(CY - 6) + ' L' + (padX + 6) + ' ' + f1(CY - padH / 2) + ' L' + (padX + 14) + ' ' + f1(CY - padH / 2) + ' L' + (padX + 14) + ' ' + f1(CY + padH / 2) + ' L' + (padX + 6) + ' ' + f1(CY + padH / 2) + ' L' + padX + ' ' + f1(CY + 6) + ' Z" fill="url(#' + uid + 'p)" class="syr-pad"/>';

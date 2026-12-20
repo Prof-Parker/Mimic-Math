@@ -324,3 +324,8 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 .pf-lbl { font: 700 11.5px system-ui, -apple-system, sans-serif; fill: #1d2328; }
 .pf-lbl.g { fill: #2a8a44; font-size: 10.5px; }
 .pf-lbl.s { font-size: 8.5px; font-weight: 600; }
+/* Carpuject as supplied: ribbed green cap over the white Luer-lock tip; metal threaded end for the holder plunger */
+.cart:not(.pfs) .cart-cap { width: 76px; height: 22px; border-radius: 6px 3px 3px 6px; background: repeating-linear-gradient(90deg, #2f9a4c 0 4px, #23803d 4px 6px); border: 1px solid #1d6b33; }
+.cart-luer { width: 18px; height: 12px; flex: none; background: linear-gradient(#fff, #dfe6e9); border: 1px solid #b4c0c5; border-left: 0; border-right: 0; }
+.cart:not(.pfs) .cart-hub { width: 24px; height: 34px; border-radius: 6px; background: linear-gradient(#fff, #dfe6e9); border-color: #b4c0c5; }
+.cart-thread { background: repeating-linear-gradient(90deg, #8f9ca2 0 3px, #dfe5e8 3px 6px) !important; height: 34px !important; }
