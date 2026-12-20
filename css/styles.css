@@ -321,3 +321,6 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 .pfs-flange { width: 10px; height: 74px; flex: none; border: 1px solid #aebdc4; border-radius: 3px; background: linear-gradient(90deg, #fff, #dce5e9); }
 .pfs-rod { width: 44px; height: 14px; flex: none; background: linear-gradient(#fff, #d5dfe3); border: 1px solid #b9c7cc; }
 .pfs-pad { width: 9px; height: 52px; flex: none; border: 1px solid #aebdc4; border-radius: 4px; background: linear-gradient(90deg, #fff, #dce5e9); }
+.pf-lbl { font: 700 11.5px system-ui, -apple-system, sans-serif; fill: #1d2328; }
+.pf-lbl.g { fill: #2a8a44; font-size: 10.5px; }
+.pf-lbl.s { font-size: 8.5px; font-weight: 600; }

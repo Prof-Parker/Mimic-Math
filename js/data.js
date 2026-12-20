@@ -21,9 +21,9 @@
    * `fill` = mL in the device as supplied. Luer-Lock tip (IV push via needleless connector). */
   Object.assign(MM.SYRINGES, {
     carp5: { id: 'carp5', label: 'Carpuject™ cartridge', sub: 'prefilled, in holder', group: 'prefilled', prefilled: true, holder: true, fill: 4,
-      ticks: 50, minor: 0.1, labelStep: 5, midStep: 5, scale: 1, unit: 'mL', attached: false, h: 42 },
+      ticks: 50, minor: 0.1, labelStep: 5, midStep: 5, scale: 1, unit: 'mL', attached: false, h: 58 },
     pfs05: { id: 'pfs05', label: 'Prefilled syringe', sub: 'ready to give', group: 'prefilled', prefilled: true, fill: 0.5,
-      ticks: 10, minor: 0.05, labelStep: 2, midStep: 2, scale: 1, unit: 'mL', attached: false, h: 34 }
+      ticks: 10, minor: 0.05, labelStep: 2, midStep: 2, scale: 1, unit: 'mL', attached: false, h: 50 }
   });
   /* syringe capacity in mL */
   Object.keys(MM.SYRINGES).forEach((k) => { const s = MM.SYRINGES[k]; s.cap = Math.round(s.ticks * s.minor * 1000) / 1000; });

@@ -42,7 +42,7 @@
         '<div class="cart' + (pfs ? ' pfs' : '') + '"><div class="cart-cap"' + (pfs ? '' : ' style="background:' + p.cap + '"') + '></div><div class="cart-hub"></div>' +
         '<div class="cart-barrel"><div class="vial-label cart-label">' +
         '<div class="vl-top"><span>' + esc(pack) + '</span>' + (p.sched ? '<span class="sched">' + esc(p.sched) + '</span>' : '') + '</div>' +
-        '<div class="vl-band" style="background:' + p.cap + ';color:' + bandInk + '">' + name + '</div>' +
+        '<div class="vl-band" style="background:' + p.cap + ';color:' + bandInk + '">' + name.replace(/^Hydromorphone/, 'HYDROmorphone') + '</div>' +
         '<div class="vl-strength">' + esc(concMain) + '</div>' + (concSub ? '<div class="vl-sub">' + esc(concSub) + '</div>' : '') +
         '<div class="vl-small vl-route">' + route + ' · single dose · discard unused portion</div>' +
         '<div class="vl-foot"><span class="rx">℞ only</span><span class="vl-tiny">Practice label · not for patient use</span></div>' +
@@ -221,11 +221,13 @@
       ' L' + (X0 - shoulder) + ' ' + (CY + tipH) + ' L' + (X0 - shoulder) + ' ' + (CY - tipH) + ' Z';
 
     /* fluid, plunger */
-    const flangeX = X0 + W + TAIL, padX = flangeX + 12 + Math.min(sx - X0, 100);
+    const flangeX = X0 + W + TAIL;
+    /* the Carpuject holder's plunger collar and green rod stay outside the cartridge */
+    const padX = s.holder ? flangeX + 28 : flangeX + 12 + Math.min(sx - X0, 100);
     const padH = Math.max(h + 34, 62);
     if (tick > 0) out += '<path d="M' + X0 + ' ' + top + ' L' + sx + ' ' + top + ' L' + sx + ' ' + bot + ' L' + X0 + ' ' + bot + ' L' + (X0 - shoulder) + ' ' + (CY + tipH) + ' L' + (X0 - shoulder) + ' ' + (CY - tipH) + ' Z" class="syr-fluid"/>';
     /* rod: a cross-shaped section, so a thin bright web with fainter wings */
-    out += '<rect x="' + (sx + 26) + '" y="' + f1(CY - h * 0.34) + '" width="' + (padX - sx - 26) + '" height="' + f1(h * 0.68) + '" rx="1" class="syr-rod-wing"' + (s.holder ? ' style="fill:#2f9a4c;fill-opacity:.85"' : '') + '/>' +
+    out += '<rect x="' + (sx + 26) + '" y="' + f1(CY - h * 0.34) + '" width="' + (padX - sx - 26) + '" height="' + f1(h * 0.68) + '" rx="1" class="syr-rod-wing"/>' +
       '<rect x="' + (sx + 26) + '" y="' + f1(CY - h * 0.07) + '" width="' + (padX - sx - 26) + '" height="' + f1(h * 0.14) + '" class="syr-rod"/>';
     /* rubber stopper: two sealing rings with a narrower waist between them */
     out += '<rect x="' + (sx + 8) + '" y="' + (top + 5) + '" width="14" height="' + (h - 10) + '" rx="1" fill="url(#' + uid + 's)"/>' +
@@ -237,9 +239,18 @@
       '<line x1="' + (X0 + 6) + '" y1="' + (top + 4) + '" x2="' + (X0 + W + TAIL - 6) + '" y2="' + (top + 4) + '" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>';
     /* finger flange (wide plate) and thumb pad (dished disc) */
     const fh = h + (insulin ? 18 : 28);
+    if (s.holder) {
+      /* Carpuject holder: white collar at the end of the cartridge, white plunger collar and a ribbed green rod */
+      out += '<rect x="' + flangeX + '" y="' + f1(CY - h / 2 - 8) + '" width="24" height="' + (h + 16) + '" rx="6" fill="url(#' + uid + 'p)" stroke="#9aa9b0" stroke-width="1.2"/>' +
+        '<rect x="' + padX + '" y="' + f1(CY - h / 2 - 4) + '" width="20" height="' + (h + 8) + '" rx="5" fill="url(#' + uid + 'p)" stroke="#9aa9b0" stroke-width="1.2"/>' +
+        '<rect x="' + (padX + 20) + '" y="' + f1(CY - h * 0.22) + '" width="12" height="' + f1(h * 0.44) + '" fill="#2a8a44" stroke="#1d6b33" stroke-width="1"/>' +
+        '<rect x="' + (padX + 32) + '" y="' + f1(CY - h * 0.3) + '" width="66" height="' + f1(h * 0.6) + '" rx="' + f1(h * 0.12) + '" fill="#2f9a4c" stroke="#1d6b33" stroke-width="1.2"/>';
+      for (let k = 0; k < 12; k++) out += '<line x1="' + (padX + 38 + k * 5) + '" y1="' + f1(CY - h * 0.28) + '" x2="' + (padX + 38 + k * 5) + '" y2="' + f1(CY + h * 0.28) + '" stroke="#1d6b33" stroke-opacity=".55" stroke-width="1.6"/>';
+      out += '<rect x="' + (padX + 34) + '" y="' + f1(CY - h * 0.26) + '" width="62" height="' + f1(h * 0.12) + '" rx="2" fill="#fff" fill-opacity=".25"/>';
+    } else {
     out += '<rect x="' + flangeX + '" y="' + f1(CY - fh / 2) + '" width="10" height="' + fh + '" rx="3" fill="url(#' + uid + 'p)" class="syr-flange"/>';
-    if (s.prefilled) out += '<text x="' + (X0 + W / 2) + '" y="' + (top - 8) + '" class="syr-unit" text-anchor="middle">' + (s.holder ? 'Carpuject™ in holder' : 'Prefilled syringe') + ' · filled to ' + MM.fmt(s.fill) + ' mL</text>';
     out += '<path d="M' + padX + ' ' + f1(CY - 6) + ' L' + (padX + 6) + ' ' + f1(CY - padH / 2) + ' L' + (padX + 14) + ' ' + f1(CY - padH / 2) + ' L' + (padX + 14) + ' ' + f1(CY + padH / 2) + ' L' + (padX + 6) + ' ' + f1(CY + padH / 2) + ' L' + padX + ' ' + f1(CY + 6) + ' Z" fill="url(#' + uid + 'p)" class="syr-pad"/>';
+    }
 
     /* graduations */
     for (let i = 0; i <= s.ticks; i++) {
@@ -251,6 +262,26 @@
     }
     out += '<text x="' + (X0 + 4) + '" y="' + (top - 8) + '" class="syr-unit">' + (s.unit === 'mL' ? 'mL' : 'UNITS') + '</text>';
 
+    /* printed label on a prefilled barrel (opts.label: {name, strength, color, sched}) */
+    const L = opts.label;
+    if (s.prefilled && L) {
+      const lx = X0 + 6, lw = W - 4, lh = h * 0.5, ly = top + 2;
+      if (s.holder) {
+        out += '<rect x="' + lx + '" y="' + f1(ly) + '" width="' + lw + '" height="' + f1(lh) + '" rx="2" fill="#fbfcfc" fill-opacity=".96" stroke="#c9d3d7" stroke-width=".8"/>' +
+          '<rect x="' + (lx + 5) + '" y="' + f1(ly + 3) + '" width="' + (lw * 0.56) + '" height="' + f1(lh - 6) + '" fill="none" stroke="#1d2328" stroke-width="1.3"/>' +
+          '<text x="' + (lx + 10) + '" y="' + f1(ly + lh * 0.42) + '" class="pf-lbl b">' + esc(L.name) + ' Injection, USP</text>' +
+          '<text x="' + (lx + 10) + '" y="' + f1(ly + lh * 0.82) + '" class="pf-lbl b">' + esc(L.strength) + '</text>' +
+          '<text x="' + (lx + lw * 0.62) + '" y="' + f1(ly + lh * 0.42) + '" class="pf-lbl g">Single-Dose Carpuject™</text>' +
+          '<text x="' + (lx + lw * 0.62) + '" y="' + f1(ly + lh * 0.82) + '" class="pf-lbl s">Sterile Cartridge Unit with Luer Lock · ℞ only</text>';
+      } else {
+        out += '<rect x="' + lx + '" y="' + f1(ly) + '" width="' + lw + '" height="' + f1(lh) + '" rx="2" fill="' + (L.color || '#a8dcbf') + '" fill-opacity=".96"/>' +
+          '<text x="' + (lx + 8) + '" y="' + f1(ly + lh * 0.42) + '" class="pf-lbl b">' + esc(L.name) + ' Injection, USP</text>' +
+          '<text x="' + (lx + 8) + '" y="' + f1(ly + lh * 0.82) + '" class="pf-lbl b">' + esc(L.strength) + '</text>';
+        for (let k = 0; k < 22; k++) out += '<rect x="' + f1(lx + lw * 0.64 + k * 4.2) + '" y="' + f1(ly + 4) + '" width="' + (k % 3 ? 1.6 : 2.6) + '" height="' + f1(lh - 8) + '" fill="#1d2328"/>';
+      }
+      if (L.sched) out += '<circle cx="' + f1(lx + lw - 16) + '" cy="' + f1(ly + lh / 2) + '" r="' + f1(lh * 0.36) + '" fill="#fff" stroke="#1d2328" stroke-width="1.2"/>' +
+        '<text x="' + f1(lx + lw - 16) + '" y="' + f1(ly + lh / 2 + 3.5) + '" class="pf-lbl s" text-anchor="middle">' + esc(L.sched.replace('C-', '')) + '</text>';
+    }
     /* reading line at the stopper's leading edge */
     if (!opts.picture) out += '<line x1="' + sx + '" y1="' + (top - 6) + '" x2="' + sx + '" y2="' + (bot + 4) + '" class="syr-read"/>';
     out += '</svg>';

@@ -116,12 +116,20 @@
 
   /* Pictures only: no group headings, names hidden until the student asks for them. Fixed order: smallest to largest. */
   const fillTicks = (s) => Math.round(s.fill / s.minor);
+  /* the drug label printed on a prefilled device's barrel */
+  function devLabel(id) {
+    const s = MM.SYRINGES[id], p = cur.q && cur.q.product;
+    if (!s || !s.prefilled || !p || p.device !== id) return null;
+    const c = p.conc;
+    /* tall-man lettering as printed on the product */
+    return { name: cur.q.order.drug.replace(/^Hydromorphone/, 'HYDROmorphone'), strength: MM.fmt(c.amt) + ' ' + c.unit + '/' + MM.fmt(c.vol) + ' mL' + (s.holder ? ' (' + MM.fmt(c.amt / c.vol) + ' ' + c.unit + '/mL)' : ''), color: p.cap, sched: p.sched };
+  }
   function syringePickerHTML(q) {
     const order = (q && q.product.device && cur.stage !== 1 ? [q.product.device] : []).concat(MM.SYRINGE_ORDER);
     return '<label class="show-labels"><input type="checkbox" id="showSyrLabels"> Show syringe labels</label>' +
       '<div class="syr-picker" id="syrPicker" role="radiogroup" aria-label="Syringe choices">' +
       order.map((id) => { const s = MM.SYRINGES[id];
-        return '<label class="choice syr-card"><input type="radio" name="syringe" value="' + id + '" aria-label="' + esc(s.label + ' ' + s.sub) + '"><span>' + MM.syringeSVG(id, { picture: true, tick: s.prefilled ? fillTicks(s) : 0 }) +
+        return '<label class="choice syr-card"><input type="radio" name="syringe" value="' + id + '" aria-label="' + esc(s.label + ' ' + s.sub) + '"><span>' + MM.syringeSVG(id, { picture: true, tick: s.prefilled ? fillTicks(s) : 0, label: devLabel(id) }) +
           '<span class="syr-name"><b>' + esc(s.label) + '</b> <small>' + esc(s.sub) + '</small></span></span></label>'; }).join('') + '</div>';
   }
   function needleListHTML() {
@@ -238,7 +246,7 @@
       return;
     }
     const s = MM.SYRINGES[cur.syringe];
-    host.innerHTML = MM.syringeSVG(cur.syringe, { needle: currentNeedle(), tick: cur.tick });
+    host.innerHTML = MM.syringeSVG(cur.syringe, { needle: currentNeedle(), tick: cur.tick, label: devLabel(cur.syringe) });
     host.setAttribute('aria-valuemin', 0); host.setAttribute('aria-valuemax', s.prefilled ? fillTicks(s) : s.ticks); host.setAttribute('aria-valuenow', cur.tick);
     host.removeAttribute('aria-disabled');
     const val = MM.round(cur.tick * s.minor * s.scale, 3);
@@ -418,9 +426,9 @@
       const mine = MM.SYRINGES[cur.syringe];
       const needleId = currentNeedle();
       const bestNeedle = a.needles.length ? a.needles[0] : null;
-      html += '<div class="compare"><figure><figcaption>Your syringe</figcaption>' + MM.syringeSVG(cur.syringe, { needle: needleId, tick: cur.tick }) + '</figure>' +
+      html += '<div class="compare"><figure><figcaption>Your syringe</figcaption>' + MM.syringeSVG(cur.syringe, { needle: needleId, tick: cur.tick, label: devLabel(cur.syringe) }) + '</figure>' +
         '<figure><figcaption>Correct setup: ' + esc(MM.SYRINGES[a.best].label + ' ' + MM.SYRINGES[a.best].sub) + (bestNeedle ? ', ' + esc(MM.NEEDLES[bestNeedle].label) : '') + '</figcaption>' +
-        MM.syringeSVG(a.best, { needle: bestNeedle, tick: a.tick }) + '</figure></div>';
+        MM.syringeSVG(a.best, { needle: bestNeedle, tick: a.tick, label: devLabel(a.best) }) + '</figure></div>';
     }
     html += '<button id="next" class="btn primary big" type="button">' + (last ? 'See my results' : 'Next question →') + '</button></section>';
     $('#feedback').innerHTML = html;
