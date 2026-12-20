@@ -13,7 +13,7 @@
   MM.IV_FLUIDS = [
     { id: 'ns', name: '0.9% sodium chloride', short: '0.9% NaCl', aka: 'normal saline', bags: [1000, 500], hours: [4, 5, 6, 8, 10, 12], indic: 'dehydration' },
     { id: 'lr', name: 'Lactated Ringer\'s', short: 'LR', bags: [1000], hours: [4, 5, 8, 10, 12], indic: 'fluid replacement' },
-    { id: 'd5w', name: '5% dextrose in water', short: 'D5W', bags: [500, 250], hours: [4, 5, 8, 10], indic: 'maintenance fluids' },
+    { id: 'd5w', name: '5% dextrose in water', short: 'D5W', bags: [1000, 500, 250], hours: [4, 5, 8, 10], indic: 'maintenance fluids' },
     { id: 'd5hns', name: '5% dextrose and 0.45% sodium chloride with 20 mEq KCl', short: 'D5 ½NS + 20 mEq KCl', bags: [1000], hours: [8, 10, 12], indic: 'maintenance fluids' }
   ];
   /* mins: infusion time; base: diluent printed on the bag */
@@ -21,14 +21,14 @@
     { id: 'cefazolin', drug: 'Cefazolin', amt: 1, unit: 'g', vol: 50, base: '5% dextrose', mins: 30, freq: 'q8h', indic: 'cellulitis' },
     { id: 'cefazolin2', drug: 'Cefazolin', amt: 2, unit: 'g', vol: 100, base: '5% dextrose', mins: 30, freq: 'q8h', indic: 'surgical prophylaxis' },
     { id: 'ceftriaxone', drug: 'Ceftriaxone', amt: 1, unit: 'g', vol: 50, base: '5% dextrose', mins: 30, freq: 'daily', indic: 'pneumonia' },
-    { id: 'piptazo', drug: 'Piperacillin-tazobactam', amt: 3.375, unit: 'g', vol: 50, base: '0.9% sodium chloride', mins: 30, freq: 'q6h', indic: 'intra-abdominal infection' },
+    { id: 'piptazo', drug: 'Piperacillin-tazobactam', amt: 3.375, unit: 'g', vol: 50, base: '0.9% sodium chloride', mins: 240, freq: 'q8h (extended infusion)', indic: 'intra-abdominal infection' },
     { id: 'vanco', drug: 'Vancomycin', amt: 1, unit: 'g', vol: 250, base: '0.9% sodium chloride', mins: 120, freq: 'q12h', indic: 'MRSA infection' },
     { id: 'vanco15', drug: 'Vancomycin', amt: 1.5, unit: 'g', vol: 300, base: '0.9% sodium chloride', mins: 120, freq: 'q12h', indic: 'MRSA infection' },
     { id: 'levo', drug: 'Levofloxacin', amt: 750, unit: 'mg', vol: 150, base: '5% dextrose', mins: 90, freq: 'daily', indic: 'pneumonia' },
     { id: 'metro', drug: 'Metronidazole', amt: 500, unit: 'mg', vol: 100, base: '0.9% sodium chloride', mins: 60, freq: 'q8h', indic: 'C. difficile infection' },
     { id: 'kcl10', drug: 'Potassium chloride', amt: 10, unit: 'mEq', vol: 100, base: 'sterile water', mins: 60, freq: 'q1h × 2 doses', indic: 'hypokalemia (K⁺ 3.1)' },
     { id: 'kcl20', drug: 'Potassium chloride', amt: 20, unit: 'mEq', vol: 100, base: 'sterile water', mins: 120, freq: 'once', indic: 'hypokalemia (K⁺ 3.2)' },
-    { id: 'mag2', drug: 'Magnesium sulfate', amt: 2, unit: 'g', vol: 50, base: 'sterile water', mins: 60, freq: 'once', indic: 'hypomagnesemia' },
+    { id: 'mag2', drug: 'Magnesium sulfate', amt: 2, unit: 'g', vol: 50, base: 'sterile water', mins: 120, freq: 'once', indic: 'hypomagnesemia' },
     { id: 'mag1', drug: 'Magnesium sulfate', amt: 1, unit: 'g', vol: 100, base: '5% dextrose', mins: 60, freq: 'once', indic: 'hypomagnesemia' },
     { id: 'apap', drug: 'Acetaminophen', amt: 1000, unit: 'mg', vol: 100, base: '', mins: 15, freq: 'q6h PRN', indic: 'fever > 38.5 °C', noGravity: true },
     { id: 'panto', drug: 'Pantoprazole', amt: 40, unit: 'mg', vol: 100, base: '0.9% sodium chloride', mins: 15, freq: 'daily', indic: 'GI bleed prophylaxis', noGravity: true }

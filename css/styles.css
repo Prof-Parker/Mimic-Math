@@ -306,3 +306,14 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
   .al-caps span { max-width: 58px; font-size: .58rem; }
   .al-leftkeys button { font-size: .6rem; padding: 0 3px; }
 }
+/* Prefilled cartridge (Carpuject-style), drawn lying horizontally */
+.cart { display: flex; align-items: center; width: min(100%, 460px); filter: drop-shadow(0 4px 4px rgba(0,0,0,.12)); }
+.cart-cap { width: 54px; height: 18px; border-radius: 9px 3px 3px 9px; box-shadow: inset 0 4px 3px rgba(255,255,255,.45), inset 0 -3px 3px rgba(0,0,0,.2); flex: none; }
+.cart-hub { width: 16px; height: 28px; background: linear-gradient(#e6ebee, #aab6bc 50%, #e6ebee); border: 1px solid #93a1a8; flex: none; }
+.cart-barrel { flex: 1; min-width: 0; display: flex; align-items: stretch; border: 1px solid #aebdc4; border-radius: 6px;
+  background: linear-gradient(rgba(255,255,255,.95), rgba(196,214,222,.55) 45%, rgba(255,255,255,.9)); padding: 6px 0 6px 8px; }
+.cart-label { flex: 1; min-width: 0; border-radius: 3px; padding: 5px 8px; }
+.cart-label .vl-strength { font-size: 1.15rem; }
+.cart-stopper { width: 18px; flex: none; margin-left: 6px; background: linear-gradient(90deg, #4b5257, #2c3135 40%, #4b5257); border-radius: 2px; }
+.cart-thread { width: 22px; height: 40px; flex: none; border-radius: 0 4px 4px 0; border: 1px solid #93a1a8;
+  background: repeating-linear-gradient(90deg, #c7d0d4 0 3px, #f3f5f6 3px 6px); }

@@ -35,6 +35,18 @@
     const lum = (parseInt(hex.slice(0, 2), 16) * 299 + parseInt(hex.slice(2, 4), 16) * 587 + parseInt(hex.slice(4, 6), 16) * 114) / 1000;
     const bandInk = lum > 150 ? '#14272d' : '#fff';
     const pack = String(p.pack).replace(/^./, (c) => c.toUpperCase());
+    if (/cartridge/.test(p.pack)) {
+      /* prefilled cartridge (e.g. Carpuject): needle cover, glass barrel with label, rubber stopper and threaded end */
+      return '<div class="vial-wrap" role="img" aria-label="' + esc(q.order.drug) + ' ' + esc(concMain) + ' ' + esc(p.pack) + '">' +
+        '<div class="cart"><div class="cart-cap" style="background:' + p.cap + '"></div><div class="cart-hub"></div>' +
+        '<div class="cart-barrel"><div class="vial-label cart-label">' +
+        '<div class="vl-top"><span>' + esc(pack) + '</span>' + (p.sched ? '<span class="sched">' + esc(p.sched) + '</span>' : '') + '</div>' +
+        '<div class="vl-band" style="background:' + p.cap + ';color:' + bandInk + '">' + name + '</div>' +
+        '<div class="vl-strength">' + esc(concMain) + '</div>' + (concSub ? '<div class="vl-sub">' + esc(concSub) + '</div>' : '') +
+        '<div class="vl-small vl-route">' + route + ' · single dose · discard unused portion</div>' +
+        '<div class="vl-foot"><span class="rx">℞ only</span><span class="vl-tiny">Practice label · not for patient use</span></div>' +
+        '</div><div class="cart-stopper"></div></div><div class="cart-thread"></div></div></div>';
+    }
     return '<div class="vial-wrap" role="img" aria-label="' + esc(q.order.drug) + ' ' + esc(concMain) + ' ' + esc(p.pack) + '">' +
       '<div class="vial' + (isAmp ? ' ampule' : '') + '">' +
       '<div class="vial-flip" style="background:' + p.cap + '"></div><div class="vial-seal"></div><div class="vial-neck"></div>' +
@@ -92,7 +104,7 @@
   };
   MM.productCard = function (q) {
     const oral = q.category === 'po' || q.category === 'poTrap';
-    return '<section class="card product" aria-label="Medication on hand"><h2>' + (oral ? 'Medication on hand' : 'Vial on hand') + '</h2>' +
+    return '<section class="card product" aria-label="Medication on hand"><h2>' + (oral ? 'Medication on hand' : /cartridge/.test(q.product.pack) ? 'Prefilled cartridge on hand' : /ampule/.test(q.product.pack) ? 'Ampule on hand' : 'Vial on hand') + '</h2>' +
       (oral ? MM.bottleHTML(q) : MM.vialHTML(q)) + '</section>';
   };
 
