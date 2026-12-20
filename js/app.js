@@ -117,13 +117,7 @@
   /* Pictures only: no group headings, names hidden until the student asks for them. Fixed order: smallest to largest. */
   const fillTicks = (s) => Math.round(s.fill / s.minor);
   /* the drug label printed on a prefilled device's barrel */
-  function devLabel(id) {
-    const s = MM.SYRINGES[id], p = cur.q && cur.q.product;
-    if (!s || !s.prefilled || !p || p.device !== id) return null;
-    const c = p.conc;
-    /* tall-man lettering as printed on the product */
-    return { name: cur.q.order.drug.replace(/^Hydromorphone/, 'HYDROmorphone'), strength: MM.fmt(c.amt) + ' ' + c.unit + '/' + MM.fmt(c.vol) + ' mL' + (s.holder ? ' (' + MM.fmt(c.amt / c.vol) + ' ' + c.unit + '/mL)' : ''), color: p.cap, sched: p.sched };
-  }
+  function devLabel(id) { return cur.q && cur.q.product.device === id ? MM.deviceLabel(cur.q) : null; }
   function syringePickerHTML(q) {
     const order = (q && q.product.device && cur.stage !== 1 ? [q.product.device] : []).concat(MM.SYRINGE_ORDER);
     return '<label class="show-labels"><input type="checkbox" id="showSyrLabels"> Show syringe labels</label>' +
