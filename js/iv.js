@@ -100,6 +100,10 @@
     };
   }
 
+  /* Concentration is shown in the unit the dose is ordered in when the bag is labelled in a larger unit
+   * (norepinephrine 4 mg/250 mL reads 16 mcg/mL, the way the drip is titrated), otherwise in the bag's unit. */
+  function concUnitFor(t, bag) { return t.doseUnit !== bag.unit && kOf(bag.unit, t.doseUnit) > 1 ? t.doseUnit : bag.unit; }
+  MM.ivConcUnit = concUnitFor;
   function buildDrip(t, bag, dose, n) {
     const doseInBag = dose * kOf(t.doseUnit, bag.unit);
     const perHr = t.per === 'min' ? 60 : 1;
@@ -116,7 +120,7 @@
       id: 'ivd|' + t.id + '|' + bag.amt + '/' + bag.vol + '|' + dose, category: 'ivPump', drug: t.drug, infusion: 'continuous',
       order: { drug: t.drug, dose: { v: dose, u: t.doseUnit + '/' + t.per }, route: 'IV', freq: 'continuous', rows: [
         ['Medication', t.drug, true], ['Dose', doseText, true], ['Route', 'IV continuous infusion via pump'], ['Indication', t.indic]] },
-      product: { kind: 'bag', title: t.drug, vol: bag.vol, drug: { amt: bag.amt, unit: bag.unit, base: bag.base }, premix: true },
+      product: { kind: 'bag', title: t.drug, vol: bag.vol, drug: { amt: bag.amt, unit: bag.unit, base: bag.base, concUnit: concUnitFor(t, bag) }, premix: true },
       answer: { set: 'primary', rate, exact, vtbi: bag.vol, calcUnit: 'mL/hr', rounded: !isInt(exact * 10),
         da: { start: { v: dose, u: t.doseUnit, den: { v: 1, u: t.per } }, factors, result: { v: rate, u: 'mL/hr' } } }
     };

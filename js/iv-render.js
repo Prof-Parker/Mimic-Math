@@ -3,6 +3,11 @@
   'use strict';
   const MM = (g.MM = g.MM || {});
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  /* premix concentration per mL, in the unit the dose is ordered in (e.g. 16 mcg/mL, 100 units/mL, 1 unit/mL) */
+  function concText(d, vol) {
+    const u = d.concUnit || d.unit, v = MM.round(d.amt / vol * MM.kOf(d.unit, u), 3);
+    return MM.fmt(v) + ' ' + (v === 1 && u === 'units' ? 'unit' : u) + '/mL';
+  }
   const title = (s) => s.replace(/(^|[\s(-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 
   /* Bag graduations every 100 mL (every 50 for small bags), printed upside down on real bags; kept upright here. */
@@ -12,7 +17,7 @@
     if (!d) { main = title(p.title) + ' Injection, USP'; }
     else {
       main = title(p.title) + (p.premix ? ' in ' + title(d.base) : '');
-      sub = MM.fmt(d.amt) + ' ' + d.unit + ' in ' + MM.fmt(p.vol) + ' mL' + (p.premix ? ' (' + MM.fmt(MM.round(d.amt / p.vol, 3)) + ' ' + d.unit + '/mL)' : '') + (!p.premix && d.base ? ' ' + d.base : '');
+      sub = MM.fmt(d.amt) + ' ' + d.unit + ' in ' + MM.fmt(p.vol) + ' mL' + (p.premix ? ' (' + concText(d, p.vol) + ')' : '') + (!p.premix && d.base ? ' ' + d.base : '');
     }
     const marks = [];
     const step = p.vol >= 500 ? 100 : p.vol >= 200 ? 50 : 25;
