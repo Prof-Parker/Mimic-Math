@@ -222,86 +222,108 @@
   }
 
   /* =====================================================================
-   * BD Alaris 8015 PC unit with one LVP module (channel A)
-   * Soft keys sit beside the display: L1–L4 on the left, R1–R4 on the right.
+   * BD Alaris 8015 PCU with one Alaris Pump (LVP) module, channel A.
+   * Layout follows the real unit: 5 soft keys each side of the display (L1–L5, R1–R5), 4 below it (B1–B4),
+   * Silence / Options on the left, System On on the right, keypad with ▲ ▼ Enter Cancel Clear.
+   * The module has the Alarm / Infuse / Standby lights, rate display, message line, Channel Select, Pause,
+   * Channel Off and Restart. START is a soft key under the display.
    * ===================================================================== */
   function mountAlaris(host, ctx) {
     const s = {
-      on: !!ctx.primary, screen: ctx.primary ? 'main' : 'off',
+      on: !!ctx.primary, screen: ctx.primary ? 'main' : 'off', pidx: 0, profile: 'ADULT',
       prim: ctx.primary ? { rate: ctx.primary.rate, vtbi: ctx.primary.vtbi, running: true } : { rate: null, vtbi: null, running: false },
-      sec: null, entry: null, field: 'rate', buf: '', callback: false, msg: null, touched: false, primProgrammed: false, pending: null
+      sec: null, entry: null, field: 'rate', buf: '', callback: false, msg: null, touched: false, primProgrammed: false
     };
-    const PROFILES = ['Adult Med-Surg', 'Adult Critical Care', 'Pediatrics'];
+    const PROFILES = ['ADULT', 'ADULT ICU', 'PEDIATRIC'];
 
     function flash(text, next) { s.msg = { text, next: next || s.screen }; s.screen = 'msg'; }
-    function beginEntry(kind, rate, vtbi) { s.entry = { kind, rate, vtbi }; s.field = 'rate'; s.buf = ''; s.screen = kind === 'sec' ? 'secbasic' : 'basic'; }
+    function beginEntry(kind, rate, vtbi, fieldName) { s.entry = { kind, rate, vtbi }; s.field = fieldName || 'rate'; s.buf = ''; s.screen = kind === 'sec' ? 'secbasic' : 'basic'; }
     /* entry values including what is still being typed */
     function entryVals() { const e = Object.assign({}, s.entry); if (s.buf !== '') { const v = parseFloat(s.buf); e[s.field] = isFinite(v) ? v : null; } return e; }
     function commitBuf() { if (s.buf !== '') { const v = parseFloat(s.buf); s.entry[s.field] = isFinite(v) ? v : null; s.buf = ''; } }
-
-    function soft(slot) {
-      const sk = softKeys()[slot];
-      if (!sk || !sk.act) return;
-      sk.act();
+    function startEntry() {
+      commitBuf();
+      const e = s.entry;
+      if (!e.rate) return flash('Enter a rate before pressing START.', s.screen);
+      if (e.rate > 999) return flash('Rate must be 999 mL/h or less.', s.screen);
+      if (e.kind === 'sec') {
+        if (!e.vtbi) return flash('Enter the secondary VTBI.', s.screen);
+        s.sec = { rate: e.rate, vtbi: e.vtbi, running: true };
+      } else {
+        s.prim = { rate: e.rate, vtbi: e.vtbi, running: true }; s.primProgrammed = true; s.sec = s.sec && s.sec.running ? s.sec : null;
+      }
+      s.entry = null; s.touched = true; s.screen = 'main';
     }
+
+    /* Soft keys for the current screen: { slot: { t: caption, act } }. Captions show inside the display. */
     function softKeys() {
+      const noop = (name) => () => flash(name + ' is not used in this practice.', s.screen);
       switch (s.screen) {
-        case 'newpt': return { R3: { t: 'Yes', act: () => { s.screen = 'profile'; s.pidx = 0; } }, R4: { t: 'No', act: () => { s.screen = 'profile'; s.pidx = 0; } } };
-        case 'profile': return { L1: { t: PROFILES[0], act: () => { s.pidx = 0; } }, L2: { t: PROFILES[1], act: () => { s.pidx = 1; } }, L3: { t: PROFILES[2], act: () => { s.pidx = 2; } }, R4: { t: 'Confirm', act: () => { s.profile = PROFILES[s.pidx]; s.screen = 'main'; } } };
-        case 'setup': return { R1: { t: 'Guardrails Drugs', act: () => flash('Drug library is not used in this practice. Choose Basic Infusion to program in mL/h.', 'setup') },
-          R2: { t: 'Basic Infusion', act: () => beginEntry('prim', null, null) }, R4: { t: 'Cancel', act: () => { s.screen = 'main'; } } };
-        case 'basic': case 'secbasic': {
-          const k = { L1: { t: 'Rate', act: () => { commitBuf(); s.field = 'rate'; } }, L2: { t: 'VTBI', act: () => { commitBuf(); s.field = 'vtbi'; } }, R4: { t: 'Cancel', act: () => { s.entry = null; s.buf = ''; s.screen = 'main'; } } };
-          if (s.screen === 'secbasic') k.R3 = { t: 'Callback ' + (s.callback ? 'On' : 'Off'), act: () => { s.callback = !s.callback; } };
+        case 'newpt': return { B1: { t: 'Yes', act: () => { s.screen = 'profile'; } }, B4: { t: 'No', act: () => { s.screen = 'profile'; } } };
+        case 'profile': {
+          const k = { B4: { t: 'Confirm', act: () => { s.profile = PROFILES[s.pidx]; s.screen = 'main'; } } };
+          PROFILES.forEach((p, i) => { k['R' + (i + 1)] = { t: p, act: () => { s.pidx = i; } }; });
           return k;
         }
-        case 'chan': return { L1: { t: 'Rate', act: () => { beginEntry('prim', s.prim.rate, s.prim.vtbi); s.field = 'rate'; } }, L2: { t: 'VTBI', act: () => { beginEntry('prim', s.prim.rate, s.prim.vtbi); s.field = 'vtbi'; } },
-          R1: { t: 'SECONDARY', act: () => { if (!s.prim.rate) return flash('Program the primary infusion first.', 'chan'); s.screen = 'secsetup'; } }, R4: { t: 'Main Display', act: () => { s.screen = 'main'; } } };
-        case 'secsetup': return { R1: { t: 'Guardrails Drugs', act: () => flash('Drug library is not used in this practice. Choose Basic Secondary to program in mL/h.', 'secsetup') },
-          R2: { t: 'Basic Secondary', act: () => beginEntry('sec', null, null) }, R4: { t: 'Cancel', act: () => { s.screen = 'chan'; } } };
-        case 'msg': return { R4: { t: 'OK', act: () => { s.screen = s.msg.next; s.msg = null; } } };
+        case 'main': return { B1: { t: 'VOLUME INFUSED', act: noop('Volume Infused') }, B3: { t: 'AUDIO ADJUST', act: noop('Audio Adjust') } };
+        case 'setup': return { R1: { t: 'Guardrails Drugs', act: () => flash('The drug library is not used in this practice. Choose Basic Infusion to program in mL/h.', 'setup') },
+          R2: { t: 'Basic Infusion', act: () => beginEntry('prim', null, null) }, B4: { t: 'Cancel', act: () => { s.screen = 'main'; } } };
+        case 'basic': case 'secbasic': {
+          const k = { L1: { t: 'Rate', act: () => { commitBuf(); s.field = 'rate'; } }, L2: { t: 'VTBI', act: () => { commitBuf(); s.field = 'vtbi'; } },
+            B1: { t: 'Cancel', act: () => { s.entry = null; s.buf = ''; s.screen = 'main'; } }, B4: { t: 'START', act: startEntry } };
+          if (s.screen === 'secbasic') k.B2 = { t: 'Callback ' + (s.callback ? 'On' : 'Off'), act: () => { s.callback = !s.callback; } };
+          return k;
+        }
+        case 'chan': return { L1: { t: 'Rate', act: () => beginEntry('prim', s.prim.rate, s.prim.vtbi, 'rate') }, L2: { t: 'VTBI', act: () => beginEntry('prim', s.prim.rate, s.prim.vtbi, 'vtbi') },
+          B1: { t: 'Channel Options', act: noop('Channel Options') },
+          B2: { t: 'SECONDARY', act: () => { if (!s.prim.rate) return flash('Program the primary infusion first.', 'chan'); s.screen = 'secsetup'; } },
+          B4: { t: 'Main Display', act: () => { s.screen = 'main'; } } };
+        case 'secsetup': return { R1: { t: 'Guardrails Drugs', act: () => flash('The drug library is not used in this practice. Choose Basic Secondary to program in mL/h.', 'secsetup') },
+          R2: { t: 'Basic Secondary', act: () => beginEntry('sec', null, null) }, B4: { t: 'Cancel', act: () => { s.screen = 'chan'; } } };
+        case 'msg': return { B4: { t: 'OK', act: () => { s.screen = s.msg.next; s.msg = null; } } };
       }
       return {};
     }
 
     function key(k) {
-      if (k === 'on') { if (!s.on) { s.on = true; s.screen = 'newpt'; } return; }
-      if (!s.on) return;
-      if (/^[LR][1-4]$/.test(k)) return soft(k);
-      if (s.screen === 'msg') return;
-      if (k === 'chsel') {
-        if (s.screen === 'newpt' || s.screen === 'profile') return flash('Answer New Patient and choose a profile first.', s.screen);
-        s.screen = s.prim.rate || s.prim.running ? 'chan' : 'setup';
+      if (k === 'on') {
+        if (s.on) return flash('The PCU is already on.', s.screen);
+        s.on = true; s.screen = 'selftest'; render();
+        setTimeout(() => { if (s.screen === 'selftest') { s.screen = 'newpt'; render(); } }, 900);
         return;
       }
-      if ((/^\d$/.test(k) || k === '.') && (s.screen === 'basic' || s.screen === 'secbasic')) {
+      if (!s.on || s.screen === 'selftest') return;
+      if (/^[LRB][1-5]$/.test(k)) { const sk = softKeys()[k]; if (sk) sk.act(); return; }
+      if (s.screen === 'msg') { if (k === 'enter' || k === 'cancel') { s.screen = s.msg.next; s.msg = null; } return; }
+      const entering = s.screen === 'basic' || s.screen === 'secbasic';
+      if ((/^\d$/.test(k) || k === '.') && entering) {
         if (k === '.' && s.buf.indexOf('.') >= 0) return;
         if (s.buf.replace('.', '').length >= 5) return;
         s.buf += k; s.touched = true; return;
       }
-      if (k === 'clear' && (s.screen === 'basic' || s.screen === 'secbasic')) { s.buf = ''; s.entry[s.field] = null; return; }
-      if (k === 'start') {
-        if (s.screen === 'basic' || s.screen === 'secbasic') {
-          commitBuf();
-          const e = s.entry;
-          if (!e.rate) return flash('Enter a rate before pressing START.', s.screen);
-          if (e.rate > 999) return flash('Rate must be 999 mL/h or less.', s.screen);
-          if (e.kind === 'sec') {
-            if (!e.vtbi) return flash('Enter the secondary VTBI.', s.screen);
-            s.sec = { rate: e.rate, vtbi: e.vtbi, running: true };
-          } else {
-            s.prim = { rate: e.rate, vtbi: e.vtbi, running: true }; s.primProgrammed = true; s.sec = s.sec && s.sec.running ? s.sec : null;
-          }
-          s.entry = null; s.touched = true; s.screen = 'main';
+      switch (k) {
+        case 'clear': if (entering) { s.buf = ''; s.entry[s.field] = null; } return;
+        case 'enter':
+          if (entering) { commitBuf(); s.field = s.field === 'rate' ? 'vtbi' : 'rate'; }
+          else if (s.screen === 'profile') { s.profile = PROFILES[s.pidx]; s.screen = 'main'; }
           return;
-        }
-        if (s.prim.rate && !s.prim.running) { s.prim.running = true; s.screen = 'main'; }
-        return;
+        case 'cancel':
+          if (entering) { s.entry = null; s.buf = ''; s.screen = s.prim.rate ? 'chan' : 'main'; }
+          else if (['setup', 'chan', 'secsetup'].indexOf(s.screen) >= 0) s.screen = 'main';
+          return;
+        case 'up': case 'down':
+          if (s.screen === 'profile') s.pidx = (s.pidx + (k === 'up' ? PROFILES.length - 1 : 1)) % PROFILES.length;
+          return;
+        case 'chsel':
+          if (s.screen === 'newpt' || s.screen === 'profile') return flash('Answer New Patient? and confirm a profile first.', s.screen);
+          s.screen = s.prim.rate || s.prim.running ? 'chan' : 'setup';
+          return;
+        case 'pause': if (s.sec && s.sec.running) s.sec.running = false; else s.prim.running = false; return;
+        case 'restart': if (s.sec && !s.sec.running && s.sec.rate) s.sec.running = true; else if (s.prim.rate) s.prim.running = true; return;
+        case 'choff': return flash('Channel Off is not needed in this practice.', s.screen);
+        case 'silence': return flash('No alarm to silence.', s.screen);
+        case 'options': return flash('Options is not used in this practice.', s.screen);
       }
-      if (k === 'pause') { if (s.sec && s.sec.running) s.sec.running = false; else s.prim.running = false; return; }
-      if (k === 'restart') { if (s.sec && !s.sec.running && s.sec.rate) s.sec.running = true; else if (s.prim.rate) s.prim.running = true; return; }
-      if (k === 'choff') return flash('Channel Off is not needed in this practice.', s.screen);
-      if (k === 'options' || k === 'audio') return flash((k === 'options' ? 'Options' : 'Audio Pause') + ' is not used in this practice.', s.screen);
     }
 
     function field(label, v, active, unit) {
@@ -310,44 +332,63 @@
     }
     function centre() {
       switch (s.screen) {
-        case 'newpt': return '<div class="al-title">New Patient?</div><p>Yes: clear previous patient data.</p>';
-        case 'profile': return '<div class="al-title">Select a Profile</div><p>Selected: <b>' + PROFILES[s.pidx || 0] + '</b></p>';
+        case 'selftest': return '<p class="al-big">Self test…</p>';
+        case 'newpt': return '<p class="al-big">New Patient?</p><p>Yes clears the previous patient\'s data.</p>';
+        case 'profile': return '<div class="al-sub">Select a Profile</div>' + PROFILES.map((p, i) => '<div class="al-item' + (i === s.pidx ? ' sel' : '') + '">' + p + '</div>').join('') + '<p><small>▲▼ or soft key, then Confirm</small></p>';
         case 'main': {
-          const chan = s.prim.rate || s.prim.running
-            ? (s.sec && s.sec.running ? '<b>SECONDARY</b> ' + MM.fmt(s.sec.rate) + ' mL/h · VTBI ' + MM.fmt(s.sec.vtbi) + ' mL<br><small>Primary ' + MM.fmt(s.prim.rate) + ' mL/h resumes when complete' + (s.callback ? ' (callback on)' : '') + '</small>'
-              : 'Primary ' + MM.fmt(s.prim.rate) + ' mL/h · VTBI ' + show(s.prim.vtbi) + ' mL<br><small>' + (s.prim.running ? 'Infusing' : 'Paused') + '</small>')
-            : '<small>Press CHANNEL SELECT on the module</small>';
-          return '<div class="al-title">' + (s.profile || 'Adult Med-Surg') + '</div><div class="al-chan"><span class="al-letter">A</span><div>' + chan + '</div></div>';
+          const running = s.prim.rate || s.prim.running;
+          const line = !running ? '<small>Press Channel Select on the pump module</small>'
+            : s.sec && s.sec.running ? '<b>SECONDARY</b><br>' + MM.fmt(s.sec.rate) + ' mL/h · VTBI ' + MM.fmt(s.sec.vtbi) + ' mL<br><small>Primary ' + MM.fmt(s.prim.rate) + ' mL/h resumes after' + (s.callback ? ' · callback on' : '') + '</small>'
+            : 'Primary<br>' + MM.fmt(s.prim.rate) + ' mL/h · VTBI ' + show(s.prim.vtbi) + ' mL<br><small>' + (s.prim.running ? 'Infusing' : 'Paused') + '</small>';
+          return '<div class="al-chan"><span class="al-letter">A</span><div>' + line + '</div></div>';
         }
-        case 'setup': return '<div class="al-title">Channel A · Infusion Setup</div><p>Choose how to program this channel.</p>';
-        case 'secsetup': return '<div class="al-title">Channel A · Secondary Setup</div><p>Primary: ' + MM.fmt(s.prim.rate) + ' mL/h</p>';
-        case 'chan': return '<div class="al-title">Channel A</div>' + field('Rate', s.prim.rate, false, 'mL/h') + field('VTBI', s.prim.vtbi, false, 'mL') + '<p><small>' + (s.prim.running ? 'Infusing' : 'Paused') + '</small></p>';
+        case 'setup': return '<div class="al-sub">Channel A · Infusion Setup</div>';
+        case 'secsetup': return '<div class="al-sub">Channel A · Secondary Setup</div><p>Primary ' + MM.fmt(s.prim.rate) + ' mL/h</p>';
+        case 'chan': return '<div class="al-sub">Channel A</div>' + field('Rate', s.prim.rate, false, 'mL/h') + field('VTBI', s.prim.vtbi, false, 'mL') + '<p><small>' + (s.prim.running ? 'Infusing' : 'Paused') + '</small></p>';
         case 'basic': case 'secbasic': {
-          const e = s.entry, sec = s.screen === 'secbasic';
-          const dur = e.rate && e.vtbi ? hrsText(e.vtbi / e.rate) : '--:--';
-          return '<div class="al-title">' + (sec ? 'Basic Secondary' : 'Basic Infusion') + '</div>' + field('Rate', e.rate, s.field === 'rate', 'mL/h') + field('VTBI', e.vtbi, s.field === 'vtbi', 'mL') +
-            '<div class="al-field"><span>Duration</span><b>' + dur + '</b><small>h:m</small></div><p><small>Enter value · select field with soft key · press START</small></p>';
+          const e = entryVals();
+          return '<div class="al-sub">' + (s.screen === 'secbasic' ? 'Basic Secondary' : 'Basic Infusion') + '</div>' + field('Rate', e.rate, s.field === 'rate', 'mL/h') + field('VTBI', e.vtbi, s.field === 'vtbi', 'mL') +
+            '<div class="al-field"><span>Duration</span><b>' + (e.rate && e.vtbi ? hrsText(e.vtbi / e.rate) : '--:--') + '</b><small>h:m</small></div><p><small>Keypad · Enter next field · START</small></p>';
         }
-        case 'msg': return '<div class="al-title">Message</div><p>' + esc(s.msg.text) + '</p>';
+        case 'msg': return '<p class="al-big">' + esc(s.msg.text) + '</p>';
       }
       return '';
     }
+    const btn = (k, label, cls, aria) => '<button type="button" data-k="' + k + '"' + (cls ? ' class="' + cls + '"' : '') + (aria ? ' aria-label="' + esc(aria) + '"' : '') + '>' + label + '</button>';
     function render() {
-      const sk = s.on ? softKeys() : {};
-      const col = (side) => [1, 2, 3, 4].map((i) => { const id = side + i, x = sk[id];
-        return '<div class="al-softrow"><button type="button" class="al-soft" data-k="' + id + '" aria-label="Soft key ' + id + (x ? ': ' + esc(x.t) : '') + '"></button></div>'; }).join('');
-      /* captions sit inside the display edge, beside their soft keys */
-      const caps = (side) => '<div class="al-caps ' + side + '" aria-hidden="true">' + [1, 2, 3, 4].map((i) => { const x = sk[side + i]; return '<span>' + (x ? esc(x.t) : '') + '</span>'; }).join('') + '</div>';
-      const modTop = s.sec && s.sec.running ? MM.fmt(s.sec.rate) : s.prim.rate && s.prim.running ? MM.fmt(s.prim.rate) : s.prim.rate ? 'PAUSED' : '';
-      host.innerHTML = '<div class="pump alaris" aria-label="BD Alaris 8015 PC unit with LVP module">' +
-        '<div class="al-pc"><div class="al-brand">BD Alaris™ PC unit 8015</div>' +
-        '<div class="al-disp"><div class="al-col">' + col('L') + '</div><div class="al-screen" role="status" aria-live="polite">' + (s.on ? caps('L') + '<div class="al-centre">' + centre() + '</div>' + caps('R') : '') + '</div><div class="al-col">' + col('R') + '</div></div>' +
-        '<div class="al-keys"><div class="al-pad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'clear'].map((k) => '<button type="button" data-k="' + k + '">' + (k === 'clear' ? 'CLEAR' : k) + '</button>').join('') + '</div>' +
-        '<div class="al-fn"><button type="button" data-k="on" class="al-on">SYSTEM ON</button><button type="button" data-k="audio">AUDIO PAUSE</button><button type="button" data-k="options">OPTIONS</button></div></div></div>' +
-        '<div class="al-lvp"><div class="al-letterbig">A</div><div class="al-modscreen">' + esc(modTop) + (modTop && modTop !== 'PAUSED' ? '<small>mL/h' + (s.sec && s.sec.running ? ' SEC' : '') + '</small>' : '') + '</div>' +
-        '<button type="button" data-k="chsel" class="al-chsel">CHANNEL SELECT</button>' +
-        '<button type="button" data-k="start" class="al-start">START</button><button type="button" data-k="pause">PAUSE</button><button type="button" data-k="restart">RESTART</button><button type="button" data-k="choff">CHANNEL OFF</button>' +
-        '<div class="al-lvplbl">LVP module</div></div>' +
+      const sk = s.on && s.screen !== 'selftest' ? softKeys() : {};
+      const cap = (id) => (sk[id] ? esc(sk[id].t) : '');
+      const softCol = (side) => [1, 2, 3, 4, 5].map((i) => btn(side + i, side === 'L' ? '▶' : '◀', 'al-soft', 'Soft key ' + side + i + (sk[side + i] ? ': ' + sk[side + i].t : ''))).join('');
+      const caps = (side) => '<div class="al-caps ' + side + '" aria-hidden="true">' + [1, 2, 3, 4, 5].map((i) => '<span>' + cap(side + i) + '</span>').join('') + '</div>';
+      const screen = !s.on ? '' :
+        '<div class="al-hdr">Hospital Dataset<br>' + esc(s.profile) + '</div>' +
+        '<div class="al-mid">' + caps('L') + '<div class="al-centre">' + centre() + '</div>' + caps('R') + '</div>' +
+        '<div class="al-ftr"></div><div class="al-bcaps" aria-hidden="true">' + [1, 2, 3, 4].map((i) => '<span>' + cap('B' + i) + '</span>').join('') + '</div>';
+      const infusing = (s.sec && s.sec.running) || s.prim.running;
+      const rate = s.sec && s.sec.running ? s.sec.rate : s.prim.rate;
+      const modMsg = !s.on ? '' : s.sec && s.sec.running ? 'SECONDARY' : s.prim.running ? 'INFUSING' : s.prim.rate ? 'PAUSED' : s.screen === 'basic' || s.screen === 'setup' ? 'PROGRAM' : '';
+      host.innerHTML = '<div class="pump alaris" aria-label="BD Alaris PCU with Alaris Pump module">' +
+        '<div class="al-pcu"><div class="al-brand"><span class="al-logo" aria-hidden="true">✺</span> BD Alaris™ PCU</div>' +
+        '<div class="al-face">' +
+        '<div class="al-softs L">' + softCol('L') + '</div>' +
+        '<div class="al-screen' + (s.on ? '' : ' off') + '" role="status" aria-live="polite">' + screen + '</div>' +
+        '<div class="al-softs R">' + softCol('R') + '</div>' +
+        '<div class="al-leftkeys">' + btn('silence', 'Silence', 'al-silence') + btn('options', 'Options', 'al-options') +
+        '<div class="al-icons" aria-hidden="true"><span title="Battery">▯</span><span title="AC power">⏻</span><span title="Wireless">((·))</span></div></div>' +
+        '<div class="al-softs B">' + [1, 2, 3, 4].map((i) => btn('B' + i, '▲', 'al-soft', 'Soft key B' + i + (sk['B' + i] ? ': ' + sk['B' + i].t : ''))).join('') + '</div>' +
+        '<div class="al-sysbox">' + btn('on', '', 'al-sys', 'System On') + '<span>System<br>On</span></div>' +
+        '<div class="al-pad">' +
+        btn('1', '1') + btn('2', '2') + btn('3', '3') + btn('up', '︿', 'al-nav', 'Up') +
+        btn('4', '4') + btn('5', '5') + btn('6', '6') + btn('down', '﹀', 'al-nav', 'Down') +
+        btn('7', '7') + btn('8', '8') + btn('9', '9') + btn('enter', 'Enter', 'al-nav') +
+        btn('clear', 'Clear', 'al-nav') + btn('0', '0') + btn('.', '.', 'al-dot', 'Decimal point') + btn('cancel', 'Cancel', 'al-nav') +
+        '</div></div></div>' +
+        '<div class="al-mod"><div class="al-lights"><span class="' + (s.msg && /alarm/i.test(s.msg.text) ? 'lit-r' : '') + '">ALARM</span><span class="' + (infusing ? 'lit-g' : '') + '">INFUSE</span><span class="' + (s.on && !infusing ? 'lit-y' : '') + '">STANDBY</span></div>' +
+        '<div class="al-modname">BD Alaris™ Pump</div>' +
+        '<div class="al-led"><div class="al-seg">' + (s.on && rate && (infusing || s.prim.rate) ? MM.fmt(rate) : '') + '</div><div class="al-ledlbl">RATE (mL/h)</div><div class="al-msgline">' + modMsg + '</div></div>' +
+        '<div class="al-chbox"><div class="al-seg al-ch">A</div>' + btn('chsel', 'Channel<br>Select', 'al-chsel') + '</div>' +
+        btn('pause', 'Pause', 'al-modkey') + btn('choff', 'Channel<br>Off', 'al-modkey') + btn('restart', 'Restart', 'al-modkey') +
+        '<div class="al-clamp">Close clamp before opening door</div><div class="al-door" aria-hidden="true"></div></div>' +
         '<div class="pump-foot">BD Alaris™ 8015 · practice simulator</div></div>';
     }
     host.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b || host.dataset.locked) return; key(b.dataset.k); render(); });

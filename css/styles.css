@@ -239,37 +239,70 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 @media (max-width: 560px) { .bb-main { grid-template-columns: 1fr; } .bb-keys { justify-content: center; } }
 
 /* BD Alaris 8015 */
-.alaris { background: #e9ecee; border: 2px solid #b5bcc0; display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; max-width: 680px; }
-.al-pc { background: #f7f8f9; border: 1px solid #c3c9cc; border-radius: 10px; padding: 8px; }
-.al-brand, .al-lvplbl { font-size: .72rem; font-weight: 700; color: #435057; margin-bottom: 4px; }
-.al-disp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; align-items: stretch; }
-.al-col { display: flex; flex-direction: column; justify-content: space-around; }
-.al-softrow { display: flex; align-items: center; gap: 3px; height: 38px; }
-.al-soft { width: 26px; height: 24px; background: #d8dde0; border: 1px solid #7d8a90; border-radius: 4px; }
-.al-screen { background: #dfeee8; color: #10261c; border: 3px solid #39454a; border-radius: 4px; min-height: 168px; padding: 6px 8px; font-size: .86rem; position: relative; }
-.al-title { font-weight: 800; border-bottom: 1px solid #6e8b7d; margin-bottom: 4px; }
-.al-screen p { margin: 4px 0; }
-.al-field { display: grid; grid-template-columns: 60px 1fr auto; gap: 6px; align-items: baseline; padding: 1px 4px; }
-.al-field.act { background: #10261c; color: #dfeee8; border-radius: 3px; }
-.al-field b { font: 700 1.15rem ui-monospace, Menlo, Consolas, monospace; }
-.al-chan { display: flex; gap: 8px; align-items: center; } .al-letter { font: 800 1.6rem system-ui; border: 2px solid #10261c; border-radius: 4px; padding: 0 6px; }
-.al-screen { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; padding: 4px; }
+/* BD Alaris PCU + Alaris Pump module (layout from a photo of the real unit) */
+.alaris { background: #dfe3e6; border: 2px solid #b5bcc0; display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 10px; max-width: 640px; }
+.al-pcu, .al-mod { background: #f4f5f6; border: 1px solid #c3c9cc; border-radius: 12px; padding: 8px; box-shadow: inset 0 -3px 0 #d3d8db; }
+.al-brand, .al-modname { font-size: .72rem; font-weight: 700; color: #435057; margin-bottom: 6px; }
+.al-logo { color: #e8730c; }
+.al-face { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "sl scr sr" ". sb ." "lk pad sys"; gap: 4px 6px; align-items: start; }
+.al-softs.L { grid-area: sl; justify-self: end; } .al-softs.R { grid-area: sr; justify-self: start; } .al-softs.B { grid-area: sb; }
+.al-softs.L, .al-softs.R { display: flex; flex-direction: column; justify-content: space-around; height: 252px; padding: 30px 0 26px; box-sizing: border-box; }
+.al-softs.B { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; justify-items: center; }
+.al-soft { width: 30px; height: 24px; background: linear-gradient(#eceff1, #c9d0d4); border: 1px solid #7d8a90; border-radius: 5px; font-size: .62rem !important; color: #435057 !important; }
+.al-screen { grid-area: scr; height: 252px; box-sizing: border-box; background: #f6f8fb; color: #10202c; border: 4px solid #2f3a40; border-radius: 4px;
+  display: grid; grid-template-rows: 28px minmax(0, 1fr) 5px 22px; font-size: .8rem; overflow: hidden; }
+.al-screen.off { background: #1d2529; }
+.al-hdr { background: #1f5fa8; color: #fff; font-size: .62rem; font-weight: 700; line-height: 1.15; padding: 2px 6px; }
+.al-ftr { background: #1f5fa8; }
+.al-mid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; padding: 2px; min-height: 0; }
 .al-caps { display: flex; flex-direction: column; justify-content: space-around; }
-.al-caps span { font-size: .66rem; font-weight: 700; line-height: 1.1; max-width: 74px; min-height: 1em; }
-.al-caps span:not(:empty) { background: #10261c; color: #dfeee8; padding: 2px 4px; border-radius: 2px; }
+.al-caps span { font-size: .64rem; font-weight: 700; line-height: 1.1; max-width: 72px; min-height: 1em; }
+.al-caps span:not(:empty) { background: #1f5fa8; color: #fff; padding: 2px 4px; border-radius: 2px; }
 .al-caps.R span { text-align: right; }
-.al-centre { min-width: 0; }
-.al-keys { display: flex; gap: 10px; margin-top: 8px; align-items: flex-start; justify-content: center; }
-.al-pad { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
-.al-pad button, .al-fn button, .al-lvp button { background: #fff; border: 1px solid #7d8a90; border-radius: 6px; min-height: 32px; font-size: .8rem; }
-.al-pad [data-k=clear] { font-size: .66rem; }
-.al-fn { display: flex; flex-direction: column; gap: 4px; } .al-fn button { font-size: .66rem; padding: 4px 6px; }
-.al-on { background: #e7f6ec !important; }
-.al-lvp { background: #f7f8f9; border: 1px solid #c3c9cc; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
-.al-letterbig { font: 800 1.3rem system-ui; text-align: center; background: #0f6e7a; color: #fff; border-radius: 4px; }
-.al-modscreen { background: #10261c; color: #9ff5c8; font: 700 1.2rem ui-monospace, Menlo, Consolas, monospace; min-height: 46px; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.al-modscreen small { font-size: .6rem; }
-.al-lvp .al-chsel { background: #e0f2f4; font-weight: 700; font-size: .7rem; }
-.al-lvp .al-start { background: #e7f6ec; border-color: #15803d; font-weight: 800; }
-.al-lvp button { font-size: .7rem; }
-@media (max-width: 620px) { .alaris { grid-template-columns: 1fr; } .al-lvp { flex-direction: row; flex-wrap: wrap; } .al-lvp > * { flex: 1 1 30%; } }
+.al-bcaps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 2px; }
+.al-bcaps span { font-size: .58rem; font-weight: 700; text-align: center; line-height: 1.05; display: flex; align-items: center; justify-content: center; }
+.al-bcaps span:not(:empty) { background: #dbe6f3; border: 1px solid #1f5fa8; border-radius: 2px; color: #123d6b; }
+.al-centre { min-width: 0; overflow: hidden; padding: 2px 0; }
+.al-screen p { margin: 4px 0; }
+.al-big { font-weight: 700; font-size: .9rem; }
+.al-sub { font-weight: 800; border-bottom: 1px solid #9bb0c7; margin-bottom: 4px; font-size: .74rem; }
+.al-item { padding: 1px 4px; } .al-item.sel { background: #1f5fa8; color: #fff; border-radius: 2px; }
+.al-field { display: grid; grid-template-columns: 54px 1fr auto; gap: 4px; align-items: baseline; padding: 1px 4px; }
+.al-field.act { background: #1f5fa8; color: #fff; border-radius: 3px; }
+.al-field b { font: 700 1.05rem ui-monospace, Menlo, Consolas, monospace; }
+.al-chan { display: flex; gap: 8px; align-items: center; font-size: .78rem; }
+.al-letter { font: 800 1.4rem system-ui; border: 2px solid #10202c; border-radius: 4px; padding: 0 6px; }
+.al-leftkeys { grid-area: lk; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.al-leftkeys button { min-height: 34px; border-radius: 6px; border: 1px solid #7d8a90; font-size: .68rem; font-weight: 700; padding: 0 6px; }
+.al-silence { background: #f59a3a !important; border-color: #b35f0c !important; }
+.al-options { background: #fff; }
+.al-icons { display: flex; justify-content: space-between; font-size: .62rem; color: #435057; gap: 2px; }
+.al-sysbox { grid-area: sys; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .62rem; font-weight: 700; color: #435057; text-align: center; }
+.al-sys { width: 44px; height: 44px; border-radius: 50% !important; background: radial-gradient(circle at 40% 35%, #fff, #cfd6da) !important; border: 2px solid #5b6a70; }
+.al-sys::after { content: '⏻'; font-size: 1.1rem; color: #15803d; }
+.al-pad { grid-area: pad; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; max-width: 240px; width: 100%; justify-self: center; }
+.al-pad button { background: #fff; border: 1px solid #7d8a90; border-radius: 6px; min-height: 36px; font-weight: 700; font-size: 1rem; }
+.al-pad .al-nav { background: #e4e8eb; font-size: .7rem; }
+.al-mod { display: flex; flex-direction: column; gap: 6px; }
+.al-lights { display: flex; justify-content: space-between; font-size: .55rem; font-weight: 800; color: #8a969b; }
+.al-lights span { padding: 1px 3px; border-radius: 2px; }
+.al-lights .lit-r { background: #dc2626; color: #fff; } .al-lights .lit-g { background: #16a34a; color: #fff; } .al-lights .lit-y { background: #f5c33a; color: #3d2c00; }
+.al-led { background: #0e1a14; border-radius: 4px; padding: 4px 6px; }
+.al-seg { font: 700 1.5rem ui-monospace, Menlo, Consolas, monospace; color: #ff9b3d; text-align: right; min-height: 1.8rem; letter-spacing: 1px; }
+.al-ledlbl { font-size: .55rem; color: #c9d3cf; text-align: right; }
+.al-msgline { font: 700 .72rem ui-monospace, Menlo, Consolas, monospace; color: #9ff5c8; min-height: 1.1em; border-top: 1px solid #2c3d35; margin-top: 3px; padding-top: 2px; }
+.al-chbox { display: flex; gap: 6px; align-items: stretch; }
+.al-ch { background: #0e1a14; border-radius: 4px; padding: 0 8px; text-align: center; font-size: 1.3rem; display: flex; align-items: center; }
+.al-mod button { background: #fff; border: 1px solid #7d8a90; border-radius: 6px; min-height: 36px; font-size: .7rem; font-weight: 700; }
+.al-chsel { flex: 1; background: #e0f2f4 !important; }
+.al-clamp { font-size: .55rem; color: #6b7a80; text-align: center; }
+.al-door { flex: 1; min-height: 40px; border: 1px solid #c3c9cc; border-radius: 6px; background: repeating-linear-gradient(0deg, #eef0f1 0 6px, #e3e7e9 6px 12px); }
+@media (max-width: 620px) {
+  .alaris { grid-template-columns: 1fr; padding: 8px; }
+  .al-mod { display: grid; grid-template-columns: 1fr 1fr; }
+  .al-lights, .al-modname, .al-led, .al-clamp { grid-column: 1 / -1; } .al-door { display: none; }
+  .al-face { gap: 4px 3px; }
+  .al-soft { width: 24px; }
+  .al-caps span { max-width: 58px; font-size: .58rem; }
+  .al-leftkeys button { font-size: .6rem; padding: 0 3px; }
+}
