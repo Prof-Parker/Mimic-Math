@@ -169,3 +169,104 @@ h2 { font-size: 1.2rem; } h3 { font-size: 1.02rem; margin-top: 1.1rem; }
 .missed { padding-left: 18px; } .missed li { margin-bottom: 10px; }
 @media (max-width: 520px) { .skills li { grid-template-columns: 1fr auto; } .skills .bar { grid-column: 1 / -1; order: 3; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* ---------- IV infusions ---------- */
+.bag-wrap { display: flex; justify-content: center; padding: 6px 0; }
+.ivbag { width: 200px; display: flex; flex-direction: column; align-items: center; }
+.ivbag.small { width: 120px; font-size: .8em; }
+.ivbag-hang { width: 34px; height: 14px; border: 3px solid #b9c7cc; border-bottom: 0; border-radius: 16px 16px 0 0; }
+.ivbag-body { position: relative; width: 100%; min-height: 230px; border: 2px solid #b9c7cc; border-radius: 26px 26px 34px 34px; background: linear-gradient(90deg, rgba(220,236,242,.9), rgba(250,253,254,.95) 45%, rgba(214,231,238,.9)); padding: 18px 12px 14px 36px; }
+.ivbag.small .ivbag-body { min-height: 120px; padding: 10px 6px 8px 24px; }
+.ivbag-marks { position: absolute; left: 4px; top: 0; bottom: 0; width: 28px; font-size: .6rem; color: #546a72; }
+.ivbag-marks span { position: absolute; left: 0; border-top: 1px solid #8aa0a8; width: 12px; line-height: 1; padding-top: 1px; }
+.ivbag-label { background: #fff; color: #14272d; border: 1px solid #c4d0d4; border-radius: 6px; padding: 8px; text-align: center; }
+.ivl-band { background: #0f6e7a; color: #fff; font-weight: 700; border-radius: 4px; padding: 2px 4px; margin-bottom: 4px; font-size: .9rem; }
+.ivl-main { font-weight: 700; font-size: .85rem; line-height: 1.25; }
+.ivl-strength { font-weight: 800; color: #0b4f58; margin-top: 4px; }
+.ivl-vol { font-weight: 800; font-size: 1.35rem; color: #0b4f58; margin-top: 4px; }
+.ivbag.small .ivl-vol { font-size: 1rem; }
+.ivbag-ports { display: flex; gap: 18px; } .ivbag-ports i { width: 10px; height: 18px; background: #cfd8dc; border: 1px solid #90a4ae; border-top: 0; border-radius: 0 0 3px 3px; }
+.running { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; display: flex; gap: 12px; align-items: center; }
+.running p { margin: 0; font-size: .92rem; }
+.set-picker { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.set-card > span { align-items: stretch; text-align: left; padding: 8px 10px; }
+.set-pkg { display: flex; flex-direction: column; gap: 4px; }
+.set-svg { width: 100%; height: 70px; background: repeating-linear-gradient(135deg, #f6fafb 0 8px, #eef5f7 8px 16px); border: 1px solid #cfdde1; border-radius: 6px; }
+@media (prefers-color-scheme: dark) { .set-svg { background: #1d2c31; border-color: var(--line); } }
+.set-text { display: flex; flex-direction: column; } .set-text .df { font-weight: 800; color: var(--brand); font-size: 1.05rem; }
+.pump-pick { margin-bottom: 8px; }
+.pump-host { margin: 6px 0; }
+.pump { border-radius: 14px; padding: 12px; color: #1d2b30; user-select: none; -webkit-user-select: none; }
+.pump button { font: inherit; cursor: pointer; }
+.pump button:disabled { cursor: default; opacity: .75; }
+.pump-foot { font-size: .7rem; color: #6b7a80; text-align: right; margin-top: 6px; grid-column: 1 / -1; }
+
+/* B. Braun Infusomat Space */
+.bbraun { background: linear-gradient(#f4f6f7, #dfe4e6); border: 2px solid #b8c2c6; max-width: 560px; }
+.bb-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.bb-brand { font-weight: 700; color: #00843d; letter-spacing: .02em; }
+.bb-leds i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #9aa5a9; } .bb-leds i.on-green { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.bb-main { display: grid; grid-template-columns: minmax(0, 1.3fr) auto; gap: 12px; align-items: center; }
+.bb-screen { background: #f8fbff; border: 3px solid #44525a; border-radius: 6px; height: 158px; padding: 4px 8px; font: 14px/1.3 "Segoe UI", system-ui, sans-serif; color: #0b1b33; display: flex; flex-direction: column; overflow: hidden; }
+.bb-off { flex: 1; background: #1f2a30; margin: -4px -8px; }
+.bb-head { display: flex; justify-content: space-between; font-weight: 700; font-size: .8rem; border-bottom: 1px solid #9fb0bd; padding-bottom: 2px; }
+.bb-arrows { color: #15803d; letter-spacing: 2px; }
+.bb-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.bb-center { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 600; }
+.bb-msg { font-size: .92rem; }
+.bb-q { font-weight: 700; font-size: 1.05rem; } .bb-muted { color: #51657a; font-size: .85rem; }
+.bb-sel, .bb-hl { background: #0b3a75; color: #fff; padding: 1px 4px; border-radius: 3px; }
+.bb-menu { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.bb-menu > div { display: flex; justify-content: space-between; padding: 1px 4px; border-radius: 3px; }
+.bb-edit { font: 700 1.6rem/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; }
+.bb-cur { background: #fff; outline: 2px solid #0b3a75; color: #0b3a75; }
+.bb-edit small { font: 600 .8rem system-ui, sans-serif; }
+.bb-run { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.bb-big { font: 800 2.4rem/1 system-ui, sans-serif; }
+.bb-help { font-size: .72rem; color: #334a63; border-top: 1px solid #9fb0bd; padding-top: 2px; }
+.bb-keys { display: flex; gap: 10px; align-items: center; }
+.bb-pad { display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); gap: 3px; }
+.bb-pad button { background: #fff; border: 1px solid #8796a0; border-radius: 8px; font-size: .9rem; }
+.bb-pad [data-k=up] { grid-column: 2; grid-row: 1; } .bb-pad [data-k=left] { grid-column: 1; grid-row: 2; }
+.bb-pad [data-k=right] { grid-column: 3; grid-row: 2; } .bb-pad [data-k=down] { grid-column: 2; grid-row: 3; }
+.bb-side { display: grid; grid-template-columns: repeat(2, 72px); gap: 4px; }
+.bb-side button { background: #fff; border: 1px solid #8796a0; border-radius: 8px; padding: 6px 2px; font-size: .75rem; min-height: 34px; }
+.bb-side .bb-start { grid-column: 1 / -1; background: #e7f6ec; border-color: #15803d; font-weight: 700; }
+.bb-side .bb-ok { font-weight: 700; } .bb-side .bb-onoff { background: #f1f5f9; }
+@media (max-width: 560px) { .bb-main { grid-template-columns: 1fr; } .bb-keys { justify-content: center; } }
+
+/* BD Alaris 8015 */
+.alaris { background: #e9ecee; border: 2px solid #b5bcc0; display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; max-width: 680px; }
+.al-pc { background: #f7f8f9; border: 1px solid #c3c9cc; border-radius: 10px; padding: 8px; }
+.al-brand, .al-lvplbl { font-size: .72rem; font-weight: 700; color: #435057; margin-bottom: 4px; }
+.al-disp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; align-items: stretch; }
+.al-col { display: flex; flex-direction: column; justify-content: space-around; }
+.al-softrow { display: flex; align-items: center; gap: 3px; height: 38px; }
+.al-soft { width: 26px; height: 24px; background: #d8dde0; border: 1px solid #7d8a90; border-radius: 4px; }
+.al-screen { background: #dfeee8; color: #10261c; border: 3px solid #39454a; border-radius: 4px; min-height: 168px; padding: 6px 8px; font-size: .86rem; position: relative; }
+.al-title { font-weight: 800; border-bottom: 1px solid #6e8b7d; margin-bottom: 4px; }
+.al-screen p { margin: 4px 0; }
+.al-field { display: grid; grid-template-columns: 60px 1fr auto; gap: 6px; align-items: baseline; padding: 1px 4px; }
+.al-field.act { background: #10261c; color: #dfeee8; border-radius: 3px; }
+.al-field b { font: 700 1.15rem ui-monospace, Menlo, Consolas, monospace; }
+.al-chan { display: flex; gap: 8px; align-items: center; } .al-letter { font: 800 1.6rem system-ui; border: 2px solid #10261c; border-radius: 4px; padding: 0 6px; }
+.al-screen { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; padding: 4px; }
+.al-caps { display: flex; flex-direction: column; justify-content: space-around; }
+.al-caps span { font-size: .66rem; font-weight: 700; line-height: 1.1; max-width: 74px; min-height: 1em; }
+.al-caps span:not(:empty) { background: #10261c; color: #dfeee8; padding: 2px 4px; border-radius: 2px; }
+.al-caps.R span { text-align: right; }
+.al-centre { min-width: 0; }
+.al-keys { display: flex; gap: 10px; margin-top: 8px; align-items: flex-start; }
+.al-pad { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+.al-pad button, .al-fn button, .al-lvp button { background: #fff; border: 1px solid #7d8a90; border-radius: 6px; min-height: 32px; font-size: .8rem; }
+.al-pad [data-k=clear] { font-size: .66rem; }
+.al-fn { display: flex; flex-direction: column; gap: 4px; } .al-fn button { font-size: .66rem; padding: 4px 6px; }
+.al-on { background: #e7f6ec !important; }
+.al-lvp { background: #f7f8f9; border: 1px solid #c3c9cc; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+.al-letterbig { font: 800 1.3rem system-ui; text-align: center; background: #0f6e7a; color: #fff; border-radius: 4px; }
+.al-modscreen { background: #10261c; color: #9ff5c8; font: 700 1.2rem ui-monospace, Menlo, Consolas, monospace; min-height: 46px; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.al-modscreen small { font-size: .6rem; }
+.al-lvp .al-chsel { background: #e0f2f4; font-weight: 700; font-size: .7rem; }
+.al-lvp .al-start { background: #e7f6ec; border-color: #15803d; font-weight: 800; }
+.al-lvp button { font-size: .7rem; }
+@media (max-width: 620px) { .alaris { grid-template-columns: 1fr; } .al-lvp { flex-direction: row; flex-wrap: wrap; } .al-lvp > * { flex: 1 1 30%; } }

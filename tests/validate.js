@@ -42,9 +42,41 @@ MM.bank.filter((q) => q.category === 'recon').forEach((q) => {
   const wrong = MM.gradeRecon1(q, { calc: rc.dil, syringe: p.best, needle: '21g1' });
   if (wrong.correct) fail(q, 'sharp needle accepted for diluent withdrawal');
 });
+/* ---- IV infusions (js/iv.js adds them to the bank) ---- */
+const before = MM.bank.length;
+require('../js/iv.js');
+const iv = MM.bank.slice(before);
+const unitsLeft = (da) => {
+  const c = MM.cancelUnits(da);
+  const nums = [['s', da.start.u]].concat(da.factors.map((f, i) => ['n' + i, f.num.u])).filter(([k]) => !c[k]).map(([, u]) => u);
+  const dens = (da.start.den ? [['sd', da.start.den.u]] : []).concat(da.factors.map((f, i) => ['d' + i, f.den.u])).filter(([k]) => !c[k]).map(([, u]) => u);
+  return nums.join('·') + '/' + dens.join('·');
+};
+iv.forEach((q) => {
+  counts[q.category] = (counts[q.category] || 0) + 1;
+  const a = q.answer;
+  if (Math.abs(MM.daValue(a.da) - a.exact) > 1e-6) fail(q, 'IV DA value ' + MM.daValue(a.da) + ' != ' + a.exact);
+  if (unitsLeft(a.da) !== a.calcUnit) fail(q, 'IV units cancel to ' + unitsLeft(a.da) + ' not ' + a.calcUnit);
+  if (q.category === 'ivPump') {
+    const perfect = { set: a.set, calc: a.rate, pump: { mode: a.set, rate: a.rate, vtbi: a.vtbi, started: true, primaryRate: q.product.primary ? q.product.primary.rate : a.rate } };
+    const g = MM.grade(q, perfect);
+    if (!g.correct) fail(q, 'perfect IV answer graded wrong: ' + JSON.stringify(g.parts.filter((p) => !p.ok)));
+    if (a.rate >= 100 && Math.abs(a.rate - Math.round(a.rate)) > 1e-9) fail(q, 'rate >= 100 should be whole');
+    if (MM.grade(q, Object.assign({}, perfect, { set: a.set === 'primary' ? 'secondary' : 'primary' })).correct) fail(q, 'wrong set accepted');
+    if (MM.grade(q, Object.assign({}, perfect, { pump: Object.assign({}, perfect.pump, { started: false }) })).correct) fail(q, 'unstarted pump accepted');
+    if (a.set === 'secondary') {
+      const reprog = MM.grade(q, Object.assign({}, perfect, { pump: { mode: 'primary', rate: a.rate, vtbi: a.vtbi, started: true, primaryRate: a.rate } }));
+      if (reprog.correct) fail(q, 'reprogramming the primary accepted for a piggyback');
+    }
+  } else {
+    const g = MM.grade(q, { set: a.set, calc: a.gtt });
+    if (!g.correct) fail(q, 'perfect gravity answer graded wrong');
+    if (a.dropFactor !== q.product.sets[a.set]) fail(q, 'drop factor does not match the correct set');
+  }
+});
 console.log('Bank size:', MM.bank.length, counts);
 const ids = new Set(MM.bank.map((q) => q.id));
 if (ids.size !== MM.bank.length) { bad++; console.log('FAIL duplicate ids'); }
-['mixed', 'syringe', 'insulin', 'recon', 'po'].forEach((m) => { const d = MM.makeDeck(m, 20); if (d.length !== 20) { bad++; console.log('FAIL deck', m); } });
+['mixed', 'syringe', 'insulin', 'recon', 'po', 'iv'].forEach((m) => { const d = MM.makeDeck(m, 20); if (d.length !== 20) { bad++; console.log('FAIL deck', m); } });
 console.log(bad ? bad + ' problem(s)' : 'All checks passed');
 process.exit(bad ? 1 : 0);

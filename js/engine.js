@@ -39,7 +39,7 @@
 
   /* ---- Dimensional analysis ---- */
   function cancelUnits(da) {
-    const nums = [{ u: da.start.u, key: 's' }], dens = [];
+    const nums = [{ u: da.start.u, key: 's' }], dens = da.start.den ? [{ u: da.start.den.u, key: 'sd' }] : [];
     da.factors.forEach((f, i) => { nums.push({ u: f.num.u, key: 'n' + i }); dens.push({ u: f.den.u, key: 'd' + i }); });
     const cancelled = {};
     dens.forEach((d) => {
@@ -49,7 +49,7 @@
     return cancelled;
   }
   function daValue(da) {
-    return da.factors.reduce((acc, f) => (acc * f.num.v) / f.den.v, da.start.v);
+    return da.factors.reduce((acc, f) => (acc * f.num.v) / f.den.v, da.start.den ? da.start.v / da.start.den.v : da.start.v);
   }
   const unitNoun = (u) => ({ tablet: 'tab', capsule: 'cap' }[u] || u);
 

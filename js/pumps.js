@@ -1,0 +1,357 @@
+/* Mock infusion pumps. Each pump exposes mount(host, ctx) -> { result(), touched() }.
+ * ctx.primary: { name, short, rate, vtbi } when a primary infusion is already running (piggyback questions).
+ * result(): { mode: 'primary'|'secondary'|null, rate, vtbi, started, primaryRate }
+ *
+ * B. Braun Infusomat Space: modelled on the Instructions for Use for software 686G (keys, arrow-key digit entry,
+ * start-up questions, Main Menu, Special Functions > Piggyback, PRIM/PIGY headline).
+ * BD Alaris 8015 PC unit + LVP module: modelled on the general Alaris workflow (Channel Select, Basic Infusion,
+ * soft keys, Secondary). Instructors should check it against their own units. */
+(function (g) {
+  'use strict';
+  const MM = (g.MM = g.MM || {});
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const show = (v) => (v == null || v === 0 ? '---' : MM.fmt(v));
+  const hrsText = (h) => { if (!isFinite(h) || h <= 0) return '--:--'; const m = Math.round(h * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+
+  /* =====================================================================
+   * B. Braun Infusomat Space
+   * ===================================================================== */
+  function mountBraun(host, ctx) {
+    const s = {
+      on: !!ctx.primary, screen: ctx.primary ? 'run' : 'off', ctxName: 'PRIM', menuIdx: 0, msg: null, edit: null,
+      prim: ctx.primary ? { rate: ctx.primary.rate, vtbi: ctx.primary.vtbi, time: null } : { rate: null, vtbi: null, time: null },
+      pigy: null, running: !!ctx.primary, runCtx: 'PRIM', touched: false, primProgrammed: false, last: { rate: 50, vtbi: 250 }, pgyAuto: true
+    };
+    const LINE = 'Infusomat Space Line';
+    const cur = () => (s.ctxName === 'PIGY' ? s.pigy : s.prim);
+    const menuItems = () => (s.pigy ? [s.ctxName === 'PIGY' ? 'Change to PRIM' : 'Change to PGY', 'Rate', 'VTBI', 'Time', 'Special Functions', 'Options', 'Status']
+      : ['Rate', 'VTBI', 'Time', 'Special Functions', 'Options', 'Status']);
+    const SPECIAL = ['Dose Rate Calculation', 'Drug Library', 'Piggyback'];
+
+    function flash(text, next) { s.msg = { text, next: next || s.screen }; s.screen = 'msg'; }
+    function recalc(t, changed) {
+      /* two of rate / VTBI / time give the third */
+      if (changed === 'time' && t.vtbi && t.time) t.rate = MM.round(t.vtbi / t.time, t.vtbi / t.time >= 100 ? 1 : 2);
+      else if (t.rate && t.vtbi) t.time = t.vtbi / t.rate;
+    }
+    function openEdit(field) {
+      const t = cur();
+      if (field === 'time') {
+        const m = t.time ? Math.round(t.time * 60) : 0;
+        s.edit = { field, digits: [Math.floor(m / 600) % 10, Math.floor(m / 60) % 10, Math.floor((m % 60) / 10), m % 10], cursor: 1, back: s.screen };
+      } else {
+        const v = Math.round((t[field] || 0) * 100);
+        const d = String(v).padStart(6, '0').slice(-6).split('').map(Number);
+        s.edit = { field, digits: d, cursor: 3, back: s.screen };
+      }
+      s.screen = 'edit';
+    }
+    const editValue = () => {
+      const d = s.edit.digits;
+      if (s.edit.field === 'time') return ((d[0] * 10 + d[1]) * 60 + d[2] * 10 + d[3]) / 60;
+      return +(d.slice(0, 4).join('') + '.' + d.slice(4).join(''));
+    };
+    function confirmEdit() {
+      const f = s.edit.field, v = editValue(), t = cur();
+      if (f === 'rate' && v > 1200) return flash('Rate above 1200 mL/h is not possible', 'edit');
+      if (f !== 'time' && v > 9999) return flash('VTBI above 9999 mL is not possible', 'edit');
+      t[f] = v || null;
+      recalc(t, f);
+      s.touched = true;
+      if (s.ctxName === 'PRIM' && (f === 'rate' || f === 'vtbi' || f === 'time')) s.primProgrammed = true;
+      s.screen = s.edit.back === 'firstVtbi' ? 'menu' : 'menu';
+      s.edit = null;
+    }
+
+    function key(k) {
+      if (k === 'onoff') {
+        if (!s.on) { s.on = true; s.screen = 'selftest'; render(); setTimeout(() => { if (s.screen === 'selftest') { s.screen = 'line'; render(); } }, 900); return; }
+        return flash('Press and hold On/Off for 3 seconds to turn off. (Not needed in this practice.)');
+      }
+      if (!s.on) return;
+      if (s.screen === 'msg') { if (k === 'ok' || k === 'c') { s.screen = s.msg.next; s.msg = null; } return; }
+      if (k === 'door') return flash('Do not open the door while the line is in use.');
+      if (k === 'bolus') return flash('Bolus is not used in this practice.');
+      if (k === 'connect') return flash('No SpaceStation connection in this practice.');
+      if (k === 'startstop') {
+        if (s.running) { s.running = false; s.screen = 'menu'; s.menuIdx = 0; return; }
+        if (['menu', 'run'].indexOf(s.screen) < 0) return flash('Finish programming before starting.');
+        const t = cur();
+        if (!t.rate) return flash('Please enter a rate', 'menu');
+        if (s.ctxName === 'PIGY' && !t.vtbi) return flash('Please enter VTBI for the piggyback', 'menu');
+        s.running = true; s.runCtx = s.ctxName; s.screen = 'run'; s.touched = true;
+        if (s.ctxName === 'PRIM') s.primProgrammed = s.primProgrammed || !ctx.primary;
+        return;
+      }
+      switch (s.screen) {
+        case 'selftest': return;
+        case 'line': if (k === 'right' || k === 'ok') s.screen = 'prime'; return;
+        case 'prime':
+          if (k === 'up') { s.screen = 'priming'; render(); setTimeout(() => { if (s.screen === 'priming') { s.screen = 'prime'; render(); } }, 900); return; }
+          if (k === 'down') s.screen = 'last'; return;
+        case 'priming': if (k === 'ok') s.screen = 'prime'; return;
+        case 'last':
+          if (k === 'up') { s.prim = { rate: s.last.rate, vtbi: s.last.vtbi, time: s.last.vtbi / s.last.rate }; s.screen = 'menu'; s.menuIdx = 0; }
+          if (k === 'down') { s.screen = 'firstVtbi'; openEdit('vtbi'); s.edit.back = 'firstVtbi'; }
+          return;
+        case 'edit': {
+          const e = s.edit;
+          if (k === 'left') e.cursor = Math.max(0, e.cursor - 1);
+          else if (k === 'right') e.cursor = Math.min(e.digits.length - 1, e.cursor + 1);
+          else if (k === 'up' || k === 'down') {
+            const max = e.field === 'time' && e.cursor === 2 ? 5 : 9;
+            e.digits[e.cursor] = (e.digits[e.cursor] + (k === 'up' ? 1 : max)) % (max + 1);
+          } else if (k === 'c') { if (editValue() > 0) e.digits = e.digits.map(() => 0); else if (e.back !== 'firstVtbi') { s.screen = 'menu'; s.edit = null; } }
+          else if (k === 'ok') confirmEdit();
+          return;
+        }
+        case 'run':
+          if (k === 'c') { s.screen = 'menu'; s.menuIdx = 0; }
+          return;
+        case 'menu': {
+          const items = menuItems();
+          if (k === 'up') s.menuIdx = (s.menuIdx + items.length - 1) % items.length;
+          else if (k === 'down') s.menuIdx = (s.menuIdx + 1) % items.length;
+          else if (k === 'c' && s.running) s.screen = 'run';
+          else if (k === 'right' || k === 'ok') {
+            const it = items[s.menuIdx];
+            if (it === 'Rate') openEdit('rate');
+            else if (it === 'VTBI') openEdit('vtbi');
+            else if (it === 'Time') openEdit('time');
+            else if (it === 'Special Functions') { s.screen = 'special'; s.specIdx = 0; }
+            else if (it === 'Change to PRIM' || it === 'Change to PGY') {
+              if (s.running) return flash('Stop the pump before changing between PRIM and PIGY.', 'menu');
+              s.ctxName = s.ctxName === 'PIGY' ? 'PRIM' : 'PIGY';
+            } else flash(it + ' is not used in this practice.', 'menu');
+          }
+          return;
+        }
+        case 'special':
+          if (k === 'up') s.specIdx = (s.specIdx + SPECIAL.length - 1) % SPECIAL.length;
+          else if (k === 'down') s.specIdx = (s.specIdx + 1) % SPECIAL.length;
+          else if (k === 'c') s.screen = 'menu';
+          else if (k === 'right' || k === 'ok') {
+            const it = SPECIAL[s.specIdx];
+            if (it !== 'Piggyback') return flash(it + ' is not used in this practice: program the rate in mL/h.', 'special');
+            if (s.running) return flash('Stop the infusion before starting piggyback.', 'special');
+            if (!s.prim.rate || !s.prim.vtbi) return flash('Rate and VTBI of the primary infusion must be set first.', 'special');
+            s.screen = 'pgyAuto';
+          }
+          return;
+        case 'pgyAuto':
+          if (k === 'up' || k === 'down') { s.pgyAuto = k === 'up'; s.pigy = s.pigy || { rate: null, vtbi: null, time: null }; s.ctxName = 'PIGY'; s.screen = 'menu'; s.menuIdx = 1; s.touched = true; }
+          else if (k === 'c') s.screen = 'special';
+          return;
+      }
+    }
+
+    function headline() {
+      const t = s.ctxName;
+      return '<div class="bb-head"><span>' + (s.pigy || s.runCtx === 'PIGY' ? t : 'mL/h') + '</span><span>' + (s.running ? '▸▸▸' : '') + '</span><span class="bb-batt">▮▮▮</span></div>';
+    }
+    function screenHTML() {
+      if (!s.on) return '<div class="bb-off"></div>';
+      const t = cur();
+      switch (s.screen) {
+        case 'selftest': return '<div class="bb-center">Self-test active<br><small>Software 686G</small></div>';
+        case 'line': return headline() + '<div class="bb-body"><div>Line:</div><div class="bb-sel">' + LINE + '</div></div><div class="bb-help">Confirm line with ▶</div>';
+        case 'prime': return headline() + '<div class="bb-body"><div class="bb-q">Prime line?</div></div><div class="bb-help">▲ Yes &nbsp; ▼ No (continue)</div>';
+        case 'priming': return headline() + '<div class="bb-center">Priming…</div>';
+        case 'last': return headline() + '<div class="bb-body"><div class="bb-muted">Last therapy: ' + s.last.rate + ' mL/h</div><div class="bb-q">Use last therapy?</div></div><div class="bb-help">▲ Yes &nbsp; ▼ No</div>';
+        case 'msg': return headline() + '<div class="bb-center bb-msg">' + esc(s.msg.text) + '</div><div class="bb-help">Confirm with OK</div>';
+        case 'edit': {
+          const e = s.edit;
+          const label = { rate: 'Rate', vtbi: 'VTBI', time: 'Time' }[e.field], unit = { rate: 'mL/h', vtbi: 'mL', time: 'h:min' }[e.field];
+          const digits = e.digits.map((d, i) => (i === e.cursor ? '<b class="bb-cur">' + d + '</b>' : d) + (e.field === 'time' ? (i === 1 ? ':' : '') : (i === 3 ? '.' : '')));
+          return headline() + '<div class="bb-body"><div>' + label + (e.back === 'firstVtbi' ? ' (enter VTBI)' : '') + '</div><div class="bb-edit">' + digits.join('') + ' <small>' + unit + '</small></div></div>' +
+            '<div class="bb-help">◀▶ digit · ▲▼ value · OK confirm · C clear</div>';
+        }
+        case 'menu': {
+          const items = menuItems();
+          const val = (it) => (it === 'Rate' ? show(t.rate) + ' mL/h' : it === 'VTBI' ? show(t.vtbi) + ' mL' : it === 'Time' ? hrsText(t.time) + ' h' : '');
+          const start = Math.max(0, Math.min(s.menuIdx - 1, items.length - 4));
+          return headline() + '<div class="bb-menu">' + items.slice(start, start + 4).map((it, i) => '<div class="' + (start + i === s.menuIdx ? 'bb-hl' : '') + '"><span>' + it + '</span><span>' + val(it) + '</span></div>').join('') + '</div>' +
+            '<div class="bb-help">' + (s.running ? 'Infusing · C run display' : 'Select ▲▼ · open ▶ · start ' + '<span class="bb-k">▶|◼</span>') + '</div>';
+        }
+        case 'special': return headline() + '<div class="bb-menu">' + SPECIAL.map((it, i) => '<div class="' + (i === s.specIdx ? 'bb-hl' : '') + '"><span>' + it + '</span></div>').join('') + '</div><div class="bb-help">Select ▲▼ · open ▶ · back C</div>';
+        case 'pgyAuto': return headline() + '<div class="bb-body"><div class="bb-q">Automatic change PIGY → PRIM?</div></div><div class="bb-help">▲ Automatic &nbsp; ▼ Manual</div>';
+        case 'run': {
+          const r = s.runCtx === 'PIGY' ? s.pigy : s.prim;
+          return '<div class="bb-head"><span>' + s.runCtx + '</span><span class="bb-arrows">▸▸▸</span><span class="bb-batt">▮▮▮</span></div>' +
+            '<div class="bb-run"><span class="bb-big">' + show(r.rate) + '</span> <small>mL/h</small></div>' +
+            '<div class="bb-help">VTBI ' + show(r.vtbi) + ' mL · ' + hrsText(r.vtbi && r.rate ? r.vtbi / r.rate : NaN) + ' h left · C menu</div>';
+        }
+      }
+      return '';
+    }
+    const KEYS = [['onoff', 'On/Off', 'bb-onoff'], ['door', 'Door ⏏'], ['bolus', 'Bolus'], ['connect', 'Connect'], ['c', 'C', 'bb-c'], ['ok', 'OK', 'bb-ok'], ['startstop', 'Start / Stop', 'bb-start']];
+    function render() {
+      host.innerHTML = '<div class="pump bbraun" aria-label="B. Braun Infusomat Space pump">' +
+        '<div class="bb-top"><div class="bb-leds"><i class="' + (s.running ? 'on-green' : '') + '"></i></div><div class="bb-brand">Infusomat<sup>®</sup> Space</div></div>' +
+        '<div class="bb-main"><div class="bb-screen" role="status" aria-live="polite">' + screenHTML() + '</div>' +
+        '<div class="bb-keys">' +
+        '<div class="bb-pad"><button type="button" data-k="up" aria-label="Up arrow">▲</button><button type="button" data-k="left" aria-label="Left arrow">◀</button><button type="button" data-k="right" aria-label="Right arrow">▶</button><button type="button" data-k="down" aria-label="Down arrow">▼</button></div>' +
+        '<div class="bb-side">' + KEYS.map((x) => '<button type="button" data-k="' + x[0] + '" class="' + (x[2] || '') + '">' + x[1] + '</button>').join('') + '</div>' +
+        '</div></div><div class="pump-foot">B. Braun Infusomat® Space · practice simulator</div></div>';
+    }
+    host.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b || host.dataset.locked) return; key(b.dataset.k); render(); });
+    render();
+    return {
+      touched: () => s.touched,
+      lock: () => { host.dataset.locked = '1'; host.querySelectorAll('button').forEach((b) => { b.disabled = true; }); },
+      result: () => {
+        if (s.pigy && (s.pigy.rate || s.pigy.vtbi)) return { mode: 'secondary', rate: s.pigy.rate, vtbi: s.pigy.vtbi, started: s.running && s.runCtx === 'PIGY', primaryRate: s.prim.rate };
+        if (s.primProgrammed || (!ctx.primary && (s.prim.rate || s.running))) return { mode: 'primary', rate: s.prim.rate, vtbi: s.prim.vtbi, started: s.running && s.runCtx === 'PRIM', primaryRate: s.prim.rate };
+        return { mode: null, rate: null, vtbi: null, started: false, primaryRate: s.prim.rate };
+      }
+    };
+  }
+
+  /* =====================================================================
+   * BD Alaris 8015 PC unit with one LVP module (channel A)
+   * Soft keys sit beside the display: L1–L4 on the left, R1–R4 on the right.
+   * ===================================================================== */
+  function mountAlaris(host, ctx) {
+    const s = {
+      on: !!ctx.primary, screen: ctx.primary ? 'main' : 'off',
+      prim: ctx.primary ? { rate: ctx.primary.rate, vtbi: ctx.primary.vtbi, running: true } : { rate: null, vtbi: null, running: false },
+      sec: null, entry: null, field: 'rate', buf: '', callback: false, msg: null, touched: false, primProgrammed: false, pending: null
+    };
+    const PROFILES = ['Adult Med-Surg', 'Adult Critical Care', 'Pediatrics'];
+
+    function flash(text, next) { s.msg = { text, next: next || s.screen }; s.screen = 'msg'; }
+    function beginEntry(kind, rate, vtbi) { s.entry = { kind, rate, vtbi }; s.field = 'rate'; s.buf = ''; s.screen = kind === 'sec' ? 'secbasic' : 'basic'; }
+    /* entry values including what is still being typed */
+    function entryVals() { const e = Object.assign({}, s.entry); if (s.buf !== '') { const v = parseFloat(s.buf); e[s.field] = isFinite(v) ? v : null; } return e; }
+    function commitBuf() { if (s.buf !== '') { const v = parseFloat(s.buf); s.entry[s.field] = isFinite(v) ? v : null; s.buf = ''; } }
+
+    function soft(slot) {
+      const sk = softKeys()[slot];
+      if (!sk || !sk.act) return;
+      sk.act();
+    }
+    function softKeys() {
+      switch (s.screen) {
+        case 'newpt': return { R3: { t: 'Yes', act: () => { s.screen = 'profile'; s.pidx = 0; } }, R4: { t: 'No', act: () => { s.screen = 'profile'; s.pidx = 0; } } };
+        case 'profile': return { L1: { t: PROFILES[0], act: () => { s.pidx = 0; } }, L2: { t: PROFILES[1], act: () => { s.pidx = 1; } }, L3: { t: PROFILES[2], act: () => { s.pidx = 2; } }, R4: { t: 'Confirm', act: () => { s.profile = PROFILES[s.pidx]; s.screen = 'main'; } } };
+        case 'setup': return { R1: { t: 'Guardrails Drugs', act: () => flash('Drug library is not used in this practice. Choose Basic Infusion to program in mL/h.', 'setup') },
+          R2: { t: 'Basic Infusion', act: () => beginEntry('prim', null, null) }, R4: { t: 'Cancel', act: () => { s.screen = 'main'; } } };
+        case 'basic': case 'secbasic': {
+          const k = { L1: { t: 'Rate', act: () => { commitBuf(); s.field = 'rate'; } }, L2: { t: 'VTBI', act: () => { commitBuf(); s.field = 'vtbi'; } }, R4: { t: 'Cancel', act: () => { s.entry = null; s.buf = ''; s.screen = 'main'; } } };
+          if (s.screen === 'secbasic') k.R3 = { t: 'Callback ' + (s.callback ? 'On' : 'Off'), act: () => { s.callback = !s.callback; } };
+          return k;
+        }
+        case 'chan': return { L1: { t: 'Rate', act: () => { beginEntry('prim', s.prim.rate, s.prim.vtbi); s.field = 'rate'; } }, L2: { t: 'VTBI', act: () => { beginEntry('prim', s.prim.rate, s.prim.vtbi); s.field = 'vtbi'; } },
+          R1: { t: 'SECONDARY', act: () => { if (!s.prim.rate) return flash('Program the primary infusion first.', 'chan'); s.screen = 'secsetup'; } }, R4: { t: 'Main Display', act: () => { s.screen = 'main'; } } };
+        case 'secsetup': return { R1: { t: 'Guardrails Drugs', act: () => flash('Drug library is not used in this practice. Choose Basic Secondary to program in mL/h.', 'secsetup') },
+          R2: { t: 'Basic Secondary', act: () => beginEntry('sec', null, null) }, R4: { t: 'Cancel', act: () => { s.screen = 'chan'; } } };
+        case 'msg': return { R4: { t: 'OK', act: () => { s.screen = s.msg.next; s.msg = null; } } };
+      }
+      return {};
+    }
+
+    function key(k) {
+      if (k === 'on') { if (!s.on) { s.on = true; s.screen = 'newpt'; } return; }
+      if (!s.on) return;
+      if (/^[LR][1-4]$/.test(k)) return soft(k);
+      if (s.screen === 'msg') return;
+      if (k === 'chsel') {
+        if (s.screen === 'newpt' || s.screen === 'profile') return flash('Answer New Patient and choose a profile first.', s.screen);
+        s.screen = s.prim.rate || s.prim.running ? 'chan' : 'setup';
+        return;
+      }
+      if ((/^\d$/.test(k) || k === '.') && (s.screen === 'basic' || s.screen === 'secbasic')) {
+        if (k === '.' && s.buf.indexOf('.') >= 0) return;
+        if (s.buf.replace('.', '').length >= 5) return;
+        s.buf += k; s.touched = true; return;
+      }
+      if (k === 'clear' && (s.screen === 'basic' || s.screen === 'secbasic')) { s.buf = ''; s.entry[s.field] = null; return; }
+      if (k === 'start') {
+        if (s.screen === 'basic' || s.screen === 'secbasic') {
+          commitBuf();
+          const e = s.entry;
+          if (!e.rate) return flash('Enter a rate before pressing START.', s.screen);
+          if (e.rate > 999) return flash('Rate must be 999 mL/h or less.', s.screen);
+          if (e.kind === 'sec') {
+            if (!e.vtbi) return flash('Enter the secondary VTBI.', s.screen);
+            s.sec = { rate: e.rate, vtbi: e.vtbi, running: true };
+          } else {
+            s.prim = { rate: e.rate, vtbi: e.vtbi, running: true }; s.primProgrammed = true; s.sec = s.sec && s.sec.running ? s.sec : null;
+          }
+          s.entry = null; s.touched = true; s.screen = 'main';
+          return;
+        }
+        if (s.prim.rate && !s.prim.running) { s.prim.running = true; s.screen = 'main'; }
+        return;
+      }
+      if (k === 'pause') { if (s.sec && s.sec.running) s.sec.running = false; else s.prim.running = false; return; }
+      if (k === 'restart') { if (s.sec && !s.sec.running && s.sec.rate) s.sec.running = true; else if (s.prim.rate) s.prim.running = true; return; }
+      if (k === 'choff') return flash('Channel Off is not needed in this practice.', s.screen);
+      if (k === 'options' || k === 'audio') return flash((k === 'options' ? 'Options' : 'Audio Pause') + ' is not used in this practice.', s.screen);
+    }
+
+    function field(label, v, active, unit) {
+      const shown = active && s.buf !== '' ? s.buf + '_' : (v == null ? '___' : MM.fmt(v));
+      return '<div class="al-field' + (active ? ' act' : '') + '"><span>' + label + '</span><b>' + esc(shown) + '</b><small>' + unit + '</small></div>';
+    }
+    function centre() {
+      switch (s.screen) {
+        case 'newpt': return '<div class="al-title">New Patient?</div><p>Yes: clear previous patient data.</p>';
+        case 'profile': return '<div class="al-title">Select a Profile</div><p>Selected: <b>' + PROFILES[s.pidx || 0] + '</b></p>';
+        case 'main': {
+          const chan = s.prim.rate || s.prim.running
+            ? (s.sec && s.sec.running ? '<b>SECONDARY</b> ' + MM.fmt(s.sec.rate) + ' mL/h · VTBI ' + MM.fmt(s.sec.vtbi) + ' mL<br><small>Primary ' + MM.fmt(s.prim.rate) + ' mL/h resumes when complete' + (s.callback ? ' (callback on)' : '') + '</small>'
+              : 'Primary ' + MM.fmt(s.prim.rate) + ' mL/h · VTBI ' + show(s.prim.vtbi) + ' mL<br><small>' + (s.prim.running ? 'Infusing' : 'Paused') + '</small>')
+            : '<small>Press CHANNEL SELECT on the module</small>';
+          return '<div class="al-title">' + (s.profile || 'Adult Med-Surg') + '</div><div class="al-chan"><span class="al-letter">A</span><div>' + chan + '</div></div>';
+        }
+        case 'setup': return '<div class="al-title">Channel A · Infusion Setup</div><p>Choose how to program this channel.</p>';
+        case 'secsetup': return '<div class="al-title">Channel A · Secondary Setup</div><p>Primary: ' + MM.fmt(s.prim.rate) + ' mL/h</p>';
+        case 'chan': return '<div class="al-title">Channel A</div>' + field('Rate', s.prim.rate, false, 'mL/h') + field('VTBI', s.prim.vtbi, false, 'mL') + '<p><small>' + (s.prim.running ? 'Infusing' : 'Paused') + '</small></p>';
+        case 'basic': case 'secbasic': {
+          const e = s.entry, sec = s.screen === 'secbasic';
+          const dur = e.rate && e.vtbi ? hrsText(e.vtbi / e.rate) : '--:--';
+          return '<div class="al-title">' + (sec ? 'Basic Secondary' : 'Basic Infusion') + '</div>' + field('Rate', e.rate, s.field === 'rate', 'mL/h') + field('VTBI', e.vtbi, s.field === 'vtbi', 'mL') +
+            '<div class="al-field"><span>Duration</span><b>' + dur + '</b><small>h:m</small></div><p><small>Enter value · select field with soft key · press START</small></p>';
+        }
+        case 'msg': return '<div class="al-title">Message</div><p>' + esc(s.msg.text) + '</p>';
+      }
+      return '';
+    }
+    function render() {
+      const sk = s.on ? softKeys() : {};
+      const col = (side) => [1, 2, 3, 4].map((i) => { const id = side + i, x = sk[id];
+        return '<div class="al-softrow"><button type="button" class="al-soft" data-k="' + id + '" aria-label="Soft key ' + id + (x ? ': ' + esc(x.t) : '') + '"></button></div>'; }).join('');
+      /* captions sit inside the display edge, beside their soft keys */
+      const caps = (side) => '<div class="al-caps ' + side + '" aria-hidden="true">' + [1, 2, 3, 4].map((i) => { const x = sk[side + i]; return '<span>' + (x ? esc(x.t) : '') + '</span>'; }).join('') + '</div>';
+      const modTop = s.sec && s.sec.running ? MM.fmt(s.sec.rate) : s.prim.rate && s.prim.running ? MM.fmt(s.prim.rate) : s.prim.rate ? 'PAUSED' : '';
+      host.innerHTML = '<div class="pump alaris" aria-label="BD Alaris 8015 PC unit with LVP module">' +
+        '<div class="al-pc"><div class="al-brand">BD Alaris™ PC unit 8015</div>' +
+        '<div class="al-disp"><div class="al-col">' + col('L') + '</div><div class="al-screen" role="status" aria-live="polite">' + (s.on ? caps('L') + '<div class="al-centre">' + centre() + '</div>' + caps('R') : '') + '</div><div class="al-col">' + col('R') + '</div></div>' +
+        '<div class="al-keys"><div class="al-pad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'clear'].map((k) => '<button type="button" data-k="' + k + '">' + (k === 'clear' ? 'CLEAR' : k) + '</button>').join('') + '</div>' +
+        '<div class="al-fn"><button type="button" data-k="on" class="al-on">SYSTEM ON</button><button type="button" data-k="audio">AUDIO PAUSE</button><button type="button" data-k="options">OPTIONS</button></div></div></div>' +
+        '<div class="al-lvp"><div class="al-letterbig">A</div><div class="al-modscreen">' + esc(modTop) + (modTop && modTop !== 'PAUSED' ? '<small>mL/h' + (s.sec && s.sec.running ? ' SEC' : '') + '</small>' : '') + '</div>' +
+        '<button type="button" data-k="chsel" class="al-chsel">CHANNEL SELECT</button>' +
+        '<button type="button" data-k="start" class="al-start">START</button><button type="button" data-k="pause">PAUSE</button><button type="button" data-k="restart">RESTART</button><button type="button" data-k="choff">CHANNEL OFF</button>' +
+        '<div class="al-lvplbl">LVP module</div></div>' +
+        '<div class="pump-foot">BD Alaris™ 8015 · practice simulator</div></div>';
+    }
+    host.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b || host.dataset.locked) return; key(b.dataset.k); render(); });
+    render();
+    return {
+      touched: () => s.touched,
+      lock: () => { host.dataset.locked = '1'; host.querySelectorAll('button').forEach((b) => { b.disabled = true; }); },
+      result: () => {
+        if (s.sec || (s.entry && s.entry.kind === 'sec')) { const x = s.sec || entryVals(); return { mode: 'secondary', rate: x.rate, vtbi: x.vtbi, started: !!(s.sec && s.sec.running), primaryRate: s.prim.rate }; }
+        if (s.primProgrammed) return { mode: 'primary', rate: s.prim.rate, vtbi: s.prim.vtbi, started: s.prim.running, primaryRate: s.prim.rate };
+        if (s.entry && s.entry.kind === 'prim') { const e = entryVals(); return { mode: 'primary', rate: e.rate, vtbi: e.vtbi, started: false, primaryRate: s.prim.rate }; }
+        return { mode: null, rate: null, vtbi: null, started: false, primaryRate: s.prim.rate };
+      }
+    };
+  }
+
+  MM.PUMPS = {
+    alaris: { label: 'BD Alaris™ 8015', short: 'Alaris', mount: mountAlaris },
+    bbraun: { label: 'B. Braun Infusomat® Space', short: 'Infusomat Space', mount: mountBraun }
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

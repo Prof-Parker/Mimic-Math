@@ -7,14 +7,15 @@
   /* ---------- Order ---------- */
   MM.orderCard = function (q) {
     const o = q.order;
-    const rows = [
+    /* IV infusion orders supply their own rows as [label, text, bold?] */
+    const rows = o.rows ? o.rows.map((r) => [r[0], r[2] ? '<strong>' + esc(r[1]) + '</strong>' : esc(r[1])]) : [
       ['Medication', '<strong>' + esc(o.drug) + '</strong>'],
       ['Dose', '<strong>' + esc(MM.fmt(o.dose.v)) + ' ' + esc(o.dose.u) + '</strong>'],
       ['Route', esc(o.route) + (o.routeLabel && o.routeLabel !== o.route ? ' <span class="muted">(' + esc(o.routeLabel) + ')</span>' : '')],
       ['Frequency', esc(o.freq) + (o.prn ? ' <strong class="prn">PRN</strong>' : '')]
     ];
     if (o.prn) rows.push(['Indication', esc(o.prn)]);
-    else if (o.indic) rows.push(['Indication', esc(o.indic)]);
+    else if (o.indic && !o.rows) rows.push(['Indication', esc(o.indic)]);
     return '<section class="card order" aria-label="Medication order"><h2>Medication order</h2>' +
       '<dl class="order-grid">' + rows.map((r) => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>' +
       '<p class="muted small">Adult patient of average build. Assume the order is complete and correct.</p></section>';
@@ -249,7 +250,8 @@
     const u = (unit, key) => '<span class="u' + (cancelled[key] ? ' cancel' : '') + '">' + esc(MM.unitNoun(unit)) + '</span>';
     const term = (t, key) => '<span class="t">' + esc(MM.fmt(t.v)) + ' ' + u(t.u, key) + '</span>';
     let html = '<div class="da" role="math">' +
-      '<span class="da-start">' + term(da.start, 's') + '</span>';
+      (da.start.den ? '<span class="da-frac"><span class="top">' + term(da.start, 's') + '</span><span class="bot">' + term(da.start.den, 'sd') + '</span></span>'
+        : '<span class="da-start">' + term(da.start, 's') + '</span>');
     da.factors.forEach((f, i) => {
       html += '<span class="da-times">×</span><span class="da-frac"><span class="top">' + term(f.num, 'n' + i) + '</span><span class="bot">' + term(f.den, 'd' + i) + '</span></span>';
     });
