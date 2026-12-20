@@ -35,6 +35,15 @@ MM.bank.forEach((q) => {
   }
 });
 MM.bank.forEach((q) => { const a = q.answer; if (a.volume === 5 && !a.accepted.includes('luer10')) fail(q, '5 mL should allow a 10 mL syringe'); if (a.volume === 3 && !a.accepted.includes('luer5')) fail(q, '3 mL should allow a 5 mL syringe'); });
+/* prefilled devices: give from the device; transferring to a syringe or wasting too much is wrong */
+const prefilled = MM.bank.filter((q) => q.product && q.product.device);
+if (prefilled.length < 4) { console.error('expected prefilled questions'); process.exitCode = 1; }
+prefilled.forEach((q) => {
+  const a = q.answer, d = MM.SYRINGES[q.product.device];
+  if (a.volume > d.fill + 1e-9) fail(q, 'dose exceeds prefilled fill');
+  if (MM.grade(q, { calc: a.volume, syringe: 'luer5', needle: null, tick: Math.round(a.volume / 0.2) }).correct) fail(q, 'transfer to a Luer syringe accepted');
+  if (a.tick > 0 && MM.grade(q, { calc: a.volume, syringe: d.id, needle: null, tick: a.tick - 1 }).correct) fail(q, 'over-wasting accepted');
+});
 MM.bank.filter((q) => q.category === 'recon').forEach((q) => {
   const p = q.answer.prep, rc = q.product.recon;
   const g = MM.gradeRecon1(q, { calc: rc.dil, syringe: p.best, needle: p.needle, tick: Math.round(rc.dil / MM.SYRINGES[p.best].minor) });

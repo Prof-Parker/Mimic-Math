@@ -35,17 +35,18 @@
     const lum = (parseInt(hex.slice(0, 2), 16) * 299 + parseInt(hex.slice(2, 4), 16) * 587 + parseInt(hex.slice(4, 6), 16) * 114) / 1000;
     const bandInk = lum > 150 ? '#14272d' : '#fff';
     const pack = String(p.pack).replace(/^./, (c) => c.toUpperCase());
-    if (/cartridge/.test(p.pack)) {
+    if (/cartridge|prefilled syringe/.test(p.pack)) {
+      const pfs = /prefilled syringe/.test(p.pack);
       /* prefilled cartridge (e.g. Carpuject): needle cover, glass barrel with label, rubber stopper and threaded end */
       return '<div class="vial-wrap" role="img" aria-label="' + esc(q.order.drug) + ' ' + esc(concMain) + ' ' + esc(p.pack) + '">' +
-        '<div class="cart"><div class="cart-cap" style="background:' + p.cap + '"></div><div class="cart-hub"></div>' +
+        '<div class="cart' + (pfs ? ' pfs' : '') + '"><div class="cart-cap"' + (pfs ? '' : ' style="background:' + p.cap + '"') + '></div><div class="cart-hub"></div>' +
         '<div class="cart-barrel"><div class="vial-label cart-label">' +
         '<div class="vl-top"><span>' + esc(pack) + '</span>' + (p.sched ? '<span class="sched">' + esc(p.sched) + '</span>' : '') + '</div>' +
         '<div class="vl-band" style="background:' + p.cap + ';color:' + bandInk + '">' + name + '</div>' +
         '<div class="vl-strength">' + esc(concMain) + '</div>' + (concSub ? '<div class="vl-sub">' + esc(concSub) + '</div>' : '') +
         '<div class="vl-small vl-route">' + route + ' · single dose · discard unused portion</div>' +
         '<div class="vl-foot"><span class="rx">℞ only</span><span class="vl-tiny">Practice label · not for patient use</span></div>' +
-        '</div><div class="cart-stopper"></div></div><div class="cart-thread"></div></div></div>';
+        '</div><div class="cart-stopper"></div></div>' + (pfs ? '<div class="pfs-flange"></div><div class="pfs-rod"></div><div class="pfs-pad"></div>' : '<div class="cart-thread"></div>') + '</div></div>';
     }
     return '<div class="vial-wrap" role="img" aria-label="' + esc(q.order.drug) + ' ' + esc(concMain) + ' ' + esc(p.pack) + '">' +
       '<div class="vial' + (isAmp ? ' ampule' : '') + '">' +
@@ -104,7 +105,7 @@
   };
   MM.productCard = function (q) {
     const oral = q.category === 'po' || q.category === 'poTrap';
-    return '<section class="card product" aria-label="Medication on hand"><h2>' + (oral ? 'Medication on hand' : /cartridge/.test(q.product.pack) ? 'Prefilled cartridge on hand' : /ampule/.test(q.product.pack) ? 'Ampule on hand' : 'Vial on hand') + '</h2>' +
+    return '<section class="card product" aria-label="Medication on hand"><h2>' + (oral ? 'Medication on hand' : /cartridge/.test(q.product.pack) ? 'Prefilled cartridge on hand' : /prefilled syringe/.test(q.product.pack) ? 'Prefilled syringe on hand' : /ampule/.test(q.product.pack) ? 'Ampule on hand' : 'Vial on hand') + '</h2>' +
       (oral ? MM.bottleHTML(q) : MM.vialHTML(q)) + '</section>';
   };
 
@@ -167,7 +168,7 @@
     const tick = opts.tick || 0, h = s.h, top = CY - h / 2, bot = CY + h / 2;
     const sx = MM.tickToX(s, tick);
     const uid = 'sg' + (++gradSeq);
-    const luer = s.group === 'luer', insulin = s.group === 'insulin';
+    const luer = s.group === 'luer' || !!s.prefilled, insulin = s.group === 'insulin';
     const viewBox = opts.picture ? '110 26 580 126' : '0 0 ' + VBW + ' ' + VBH;
     let out = '<svg class="syringe' + (opts.picture ? ' syr-picture' : '') + '" viewBox="' + viewBox + '"' + (opts.picture ? ' aria-hidden="true"' : ' role="img" aria-label="' + esc(s.label + ' ' + s.sub + ' syringe, plunger at ' + labelText(s, tick) + ' ' + s.unit) + '"') + '>' +
       '<defs>' +
@@ -224,7 +225,7 @@
     const padH = Math.max(h + 34, 62);
     if (tick > 0) out += '<path d="M' + X0 + ' ' + top + ' L' + sx + ' ' + top + ' L' + sx + ' ' + bot + ' L' + X0 + ' ' + bot + ' L' + (X0 - shoulder) + ' ' + (CY + tipH) + ' L' + (X0 - shoulder) + ' ' + (CY - tipH) + ' Z" class="syr-fluid"/>';
     /* rod: a cross-shaped section, so a thin bright web with fainter wings */
-    out += '<rect x="' + (sx + 26) + '" y="' + f1(CY - h * 0.34) + '" width="' + (padX - sx - 26) + '" height="' + f1(h * 0.68) + '" rx="1" class="syr-rod-wing"/>' +
+    out += '<rect x="' + (sx + 26) + '" y="' + f1(CY - h * 0.34) + '" width="' + (padX - sx - 26) + '" height="' + f1(h * 0.68) + '" rx="1" class="syr-rod-wing"' + (s.holder ? ' style="fill:#2f9a4c;fill-opacity:.85"' : '') + '/>' +
       '<rect x="' + (sx + 26) + '" y="' + f1(CY - h * 0.07) + '" width="' + (padX - sx - 26) + '" height="' + f1(h * 0.14) + '" class="syr-rod"/>';
     /* rubber stopper: two sealing rings with a narrower waist between them */
     out += '<rect x="' + (sx + 8) + '" y="' + (top + 5) + '" width="14" height="' + (h - 10) + '" rx="1" fill="url(#' + uid + 's)"/>' +
@@ -237,6 +238,7 @@
     /* finger flange (wide plate) and thumb pad (dished disc) */
     const fh = h + (insulin ? 18 : 28);
     out += '<rect x="' + flangeX + '" y="' + f1(CY - fh / 2) + '" width="10" height="' + fh + '" rx="3" fill="url(#' + uid + 'p)" class="syr-flange"/>';
+    if (s.prefilled) out += '<text x="' + (X0 + W / 2) + '" y="' + (top - 8) + '" class="syr-unit" text-anchor="middle">' + (s.holder ? 'Carpuject™ in holder' : 'Prefilled syringe') + ' · filled to ' + MM.fmt(s.fill) + ' mL</text>';
     out += '<path d="M' + padX + ' ' + f1(CY - 6) + ' L' + (padX + 6) + ' ' + f1(CY - padH / 2) + ' L' + (padX + 14) + ' ' + f1(CY - padH / 2) + ' L' + (padX + 14) + ' ' + f1(CY + padH / 2) + ' L' + (padX + 6) + ' ' + f1(CY + padH / 2) + ' L' + padX + ' ' + f1(CY + 6) + ' Z" fill="url(#' + uid + 'p)" class="syr-pad"/>';
 
     /* graduations */

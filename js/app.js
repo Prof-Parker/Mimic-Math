@@ -115,11 +115,13 @@
   function stepHead(n, text) { return '<h3 class="step-h"><span class="num">' + n + '</span>' + text + '</h3>'; }
 
   /* Pictures only: no group headings, names hidden until the student asks for them. Fixed order: smallest to largest. */
-  function syringePickerHTML() {
+  const fillTicks = (s) => Math.round(s.fill / s.minor);
+  function syringePickerHTML(q) {
+    const order = (q && q.product.device && cur.stage !== 1 ? [q.product.device] : []).concat(MM.SYRINGE_ORDER);
     return '<label class="show-labels"><input type="checkbox" id="showSyrLabels"> Show syringe labels</label>' +
       '<div class="syr-picker" id="syrPicker" role="radiogroup" aria-label="Syringe choices">' +
-      MM.SYRINGE_ORDER.map((id) => { const s = MM.SYRINGES[id];
-        return '<label class="choice syr-card"><input type="radio" name="syringe" value="' + id + '" aria-label="' + esc(s.label + ' ' + s.sub) + '"><span>' + MM.syringeSVG(id, { picture: true }) +
+      order.map((id) => { const s = MM.SYRINGES[id];
+        return '<label class="choice syr-card"><input type="radio" name="syringe" value="' + id + '" aria-label="' + esc(s.label + ' ' + s.sub) + '"><span>' + MM.syringeSVG(id, { picture: true, tick: s.prefilled ? fillTicks(s) : 0 }) +
           '<span class="syr-name"><b>' + esc(s.label) + '</b> <small>' + esc(s.sub) + '</small></span></span></label>'; }).join('') + '</div>';
   }
   function needleListHTML() {
@@ -129,8 +131,8 @@
 
   /* The draggable syringe (step shown once the syringe / needle choices are made). */
   function drawBlockHTML(title, hint) {
-    return '<div id="drawStep" hidden>' + stepHead(0, title) +
-      '<p class="muted small">Drag the plunger back (or use the buttons / arrow keys). ' + hint + '</p>' +
+    return '<div id="drawStep" hidden>' + stepHead(0, '<span id="drawTitle" data-t="' + esc(title) + '">' + title + '</span>') +
+      '<p class="muted small" id="drawHint" data-t="' + esc('Drag the plunger back (or use the buttons / arrow keys). ' + hint) + '">Drag the plunger back (or use the buttons / arrow keys). ' + hint + '</p>' +
       '<div id="syrHost" class="syr-host" tabindex="0" role="slider" aria-label="Syringe plunger"></div>' +
       '<div class="readout">Plunger at <strong id="readout">0</strong></div>' +
       '<div class="nudge" role="group" aria-label="Fine tune plunger">' +
@@ -152,13 +154,13 @@
 
   function injWorkHTML(q) {
     const insulin = q.category === 'insulin';
-    const groups = syringePickerHTML(), needles = needleListHTML();
+    const groups = syringePickerHTML(q), needles = needleListHTML();
     /* Insulin is ordered and drawn up in units, so it has no volume-calculation step. */
     const n = insulin ? 0 : 1;
     return (insulin ? '' : stepHead(1, 'Calculate the volume to administer') +
       '<div class="calc-row"><label for="calc">Volume</label><input id="calc" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="calcHint"><span class="unit-tag">mL</span></div>' +
       '<p id="calcHint" class="muted small">The order is written in ' + esc(q.order.dose.u) + '. Your answer is a <strong>volume in mL</strong>.' + (q.category === 'recon' ? ' Use the concentration of the solution <em>after</em> reconstitution.' : '') + '</p>') +
-      stepHead(n + 1, 'Select a syringe') + groups +
+      stepHead(n + 1, q.product.device ? 'Select how you will give it' : 'Select a syringe') + groups +
       '<div id="needleStep" hidden>' + stepHead(0, 'Select a needle') + '<div id="needleChoices" class="choices">' + needles + '</div></div>' +
       drawBlockHTML('Draw up the dose', 'Read the ' + (insulin ? 'units' : 'volume') + ' at the edge of the black stopper nearest the needle.');
   }
@@ -200,8 +202,9 @@
   /* ---- syringe interaction ---- */
   function onSyringe(id) {
     cur.syringe = id;
-    cur.tick = 0;
     const s = MM.SYRINGES[id];
+    cur.tick = s.prefilled ? fillTicks(s) : 0;
+    cur.low = cur.tick; /* wasted medication cannot be pulled back into a prefilled device */
     if (!needsNeedle(s)) { cur.needle = null; $$('input[name=needle]').forEach((r) => { r.checked = false; }); }
     updateSteps();
     drawSyringe();
@@ -236,18 +239,23 @@
     }
     const s = MM.SYRINGES[cur.syringe];
     host.innerHTML = MM.syringeSVG(cur.syringe, { needle: currentNeedle(), tick: cur.tick });
-    host.setAttribute('aria-valuemin', 0); host.setAttribute('aria-valuemax', s.ticks); host.setAttribute('aria-valuenow', cur.tick);
+    host.setAttribute('aria-valuemin', 0); host.setAttribute('aria-valuemax', s.prefilled ? fillTicks(s) : s.ticks); host.setAttribute('aria-valuenow', cur.tick);
     host.removeAttribute('aria-disabled');
     const val = MM.round(cur.tick * s.minor * s.scale, 3);
-    const txt = MM.fmt(val) + ' ' + s.unit;
+    const txt = MM.fmt(val) + ' ' + s.unit + (s.prefilled ? ' left · ' + MM.fmt(MM.round(s.fill - val, 3)) + ' mL wasted' : '');
     host.setAttribute('aria-valuetext', txt);
     $('#readout').textContent = txt;
+    /* prefilled devices start full: the student pushes the plunger in to waste down to the dose */
+    const dt = $('#drawTitle'), dh = $('#drawHint');
+    if (dt) dt.textContent = s.prefilled ? 'Waste down to the dose' : dt.dataset.t;
+    if (dh) dh.textContent = s.prefilled ? 'The ' + (s.holder ? 'cartridge' : 'syringe') + ' is full (' + MM.fmt(s.fill) + ' mL). Push the plunger in (drag left, or use the buttons / arrow keys) to waste the extra until the stopper edge nearest the tip lines up with the dose. You cannot pull it back out.' : dh.dataset.t;
   }
 
   function setTick(t) {
     if (cur.submitted || !cur.syringe) return;
     const s = MM.SYRINGES[cur.syringe];
-    t = Math.max(0, Math.min(s.ticks, t));
+    t = Math.max(0, Math.min(s.prefilled ? cur.low : s.ticks, t));
+    if (s.prefilled) cur.low = Math.min(cur.low, t);
     if (t !== cur.tick) { cur.tick = t; drawSyringe(); }
   }
 
@@ -278,7 +286,9 @@
       else if (e.key === 'End') { e.preventDefault(); setTick(s.ticks); }
     });
     $$('.nudge button').forEach((b) => b.addEventListener('click', () => {
-      const n = b.dataset.n; setTick(n === 'reset' ? 0 : cur.tick + +n);
+      const n = b.dataset.n, s = MM.SYRINGES[cur.syringe];
+      if (n === 'reset' && s && s.prefilled) { if (!cur.submitted) { cur.tick = cur.low = fillTicks(s); drawSyringe(); } return; } /* a fresh device */
+      setTick(n === 'reset' ? 0 : cur.tick + +n);
     }));
   }
 
@@ -339,7 +349,7 @@
       if (!s) missing.push('select a syringe');
       else {
         if (needsNeedle(s) && !cur.needle) missing.push('select a needle');
-        if (cur.tick === 0) missing.push('draw the plunger back to the dose');
+        if (cur.tick === 0 && !s.prefilled) missing.push('draw the plunger back to the dose');
       }
     }
     if (missing.length) {
@@ -397,7 +407,8 @@
     } else {
       const s = MM.SYRINGES[a.best];
       const reads = MM.fmt(MM.round(a.volume * s.scale, 4)) + ' ' + s.unit;
-      html += q.category === 'insulin'
+      if (s.prefilled) html += '<p class="answer-line">Answer: waste <strong>' + MM.fmt(MM.round(s.fill - a.volume, 3)) + ' mL</strong>, leaving <strong>' + MM.fmt(a.volume) + ' mL</strong> in the ' + (s.holder ? 'cartridge' : 'prefilled syringe') + ' to give.</p>';
+      else html += q.category === 'insulin'
         ? '<p class="answer-line">Answer: draw up <strong>' + reads + '</strong> of insulin on a U-100 insulin syringe.</p>'
         : '<p class="answer-line">Answer: draw up <strong>' + MM.fmt(a.volume) + ' mL</strong>' + (s.scale === 100 ? ' = <strong>' + reads + '</strong> on a U-100 insulin syringe' : '') + '.</p>';
     }

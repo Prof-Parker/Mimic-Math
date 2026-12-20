@@ -16,6 +16,17 @@
     ins100: { id: 'ins100', label: '100 unit', sub: 'Insulin (1 mL)',   group: 'insulin', ticks: 50,  minor: 0.02, labelStep: 5,  midStep: 5, scale: 100, unit: 'units', attached: true,  h: 36, needle: { len: 0.5,  gauge: 30 } },
     tb1:    { id: 'tb1',    label: '1 mL',  sub: 'TB syringe',       group: 'other',   ticks: 100, minor: 0.01, labelStep: 10, midStep: 5, scale: 1,   unit: 'mL',    attached: true,  h: 38, needle: { len: 0.625, gauge: 25 } }
   };
+  /* Prefilled devices: the drug comes ready in its own graduated barrel. The student does not choose a syringe size;
+   * they give it from the device and push the plunger in to waste the excess down to the dose.
+   * `fill` = mL in the device as supplied. Luer-Lock tip (IV push via needleless connector). */
+  Object.assign(MM.SYRINGES, {
+    carp5: { id: 'carp5', label: 'Carpuject™ cartridge', sub: 'prefilled, in holder', group: 'prefilled', prefilled: true, holder: true, fill: 4,
+      ticks: 50, minor: 0.1, labelStep: 5, midStep: 5, scale: 1, unit: 'mL', attached: false, h: 42 },
+    pfs05: { id: 'pfs05', label: 'Prefilled syringe', sub: 'ready to give', group: 'prefilled', prefilled: true, fill: 0.5,
+      ticks: 10, minor: 0.05, labelStep: 2, midStep: 2, scale: 1, unit: 'mL', attached: false, h: 34 }
+  });
+  /* syringe capacity in mL */
+  Object.keys(MM.SYRINGES).forEach((k) => { const s = MM.SYRINGES[k]; s.cap = Math.round(s.ticks * s.minor * 1000) / 1000; });
   MM.SYRINGE_ORDER = ['ins30', 'ins50', 'ins100', 'tb1', 'luer1', 'luer3', 'luer5', 'luer10'];
   MM.SYRINGE_GROUPS = [
     { id: 'luer', title: 'Luer-Lock syringes' },
@@ -53,6 +64,10 @@
       freqs: ['q3h', 'q4h'], prn: ['severe pain (7–10/10)'],
       concs: [{ amt: 1, unit: 'mg', vol: 1, total: 1, pack: AMP }, { amt: 2, unit: 'mg', vol: 1, total: 1, pack: V }],
       doses: [[0.5, 'mg'], [0.8, 'mg'], [1, 'mg'], [1.5, 'mg'], [2, 'mg']] },
+    { id: 'hydromorphone-pfs', drug: 'Hydromorphone HCl', route: 'IV', routeLabel: 'IV push', sched: 'C-II', cap: '#8fd3b0',
+      freqs: ['q3h', 'q4h'], prn: ['severe pain (7–10/10)', 'moderate pain (4–6/10)'],
+      concs: [{ amt: 0.5, unit: 'mg', vol: 0.5, total: 0.5, pack: 'prefilled syringe', device: 'pfs05' }],
+      doses: [[0.2, 'mg'], [0.4, 'mg']] },
     { id: 'fentanyl-iv', drug: 'Fentanyl citrate', route: 'IV', routeLabel: 'IV push', sched: 'C-II', cap: '#2980b9',
       freqs: ['q1h', 'q2h'], prn: ['severe pain (7–10/10)'],
       concs: [{ amt: 100, unit: 'mcg', vol: 2, total: 2, pack: AMP }],
@@ -127,7 +142,7 @@
       doses: [[5, 'mg'], [10, 'mg'], [20, 'mg']] },
     { id: 'labetalol-iv', drug: 'Labetalol HCl', route: 'IV', routeLabel: 'IV push', cap: '#f39c12',
       freqs: ['q4h', 'q6h'], prn: ['SBP > 180 mmHg', 'HR > 120 bpm'],
-      concs: [{ amt: 20, unit: 'mg', vol: 4, total: 4, pack: 'prefilled Carpuject™ cartridge' }],
+      concs: [{ amt: 20, unit: 'mg', vol: 4, total: 4, pack: 'prefilled Carpuject™ cartridge', device: 'carp5' }],
       doses: [[10, 'mg'], [20, 'mg']] },
     { id: 'metoprolol-iv', drug: 'Metoprolol tartrate', route: 'IV', routeLabel: 'IV push', cap: '#95a5a6',
       freqs: ['q6h', 'q12h'], indic: 'tachycardia',
