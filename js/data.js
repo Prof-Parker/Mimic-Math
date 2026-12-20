@@ -16,6 +16,17 @@
     ins100: { id: 'ins100', label: '100 unit', sub: 'Insulin (1 mL)',   group: 'insulin', ticks: 50,  minor: 0.02, labelStep: 5,  midStep: 5, scale: 100, unit: 'units', attached: true,  h: 36, needle: { len: 0.5,  gauge: 30 } },
     tb1:    { id: 'tb1',    label: '1 mL',  sub: 'TB syringe',       group: 'other',   ticks: 100, minor: 0.01, labelStep: 10, midStep: 5, scale: 1,   unit: 'mL',    attached: true,  h: 38, needle: { len: 0.625, gauge: 25 } }
   };
+  /* Prefilled devices: the drug comes ready in its own graduated barrel. The student does not choose a syringe size;
+   * they give it from the device and push the plunger in to waste the excess down to the dose.
+   * `fill` = mL in the device as supplied. Luer-Lock tip (IV push via needleless connector). */
+  Object.assign(MM.SYRINGES, {
+    carp5: { id: 'carp5', label: 'Carpuject™ cartridge', sub: 'prefilled, in holder', group: 'prefilled', prefilled: true, holder: true, fill: 4,
+      ticks: 50, minor: 0.1, labelStep: 5, midStep: 5, scale: 1, unit: 'mL', attached: false, h: 58 },
+    pfs05: { id: 'pfs05', label: 'Prefilled syringe', sub: 'ready to give', group: 'prefilled', prefilled: true, fill: 0.5,
+      ticks: 10, minor: 0.05, labelStep: 2, midStep: 2, scale: 1, unit: 'mL', attached: false, h: 50 }
+  });
+  /* syringe capacity in mL */
+  Object.keys(MM.SYRINGES).forEach((k) => { const s = MM.SYRINGES[k]; s.cap = Math.round(s.ticks * s.minor * 1000) / 1000; });
   MM.SYRINGE_ORDER = ['ins30', 'ins50', 'ins100', 'tb1', 'luer1', 'luer3', 'luer5', 'luer10'];
   MM.SYRINGE_GROUPS = [
     { id: 'luer', title: 'Luer-Lock syringes' },
@@ -52,14 +63,18 @@
     { id: 'hydromorphone-iv', drug: 'Hydromorphone HCl', route: 'IV', routeLabel: 'IV push', sched: 'C-II', cap: '#8e44ad',
       freqs: ['q3h', 'q4h'], prn: ['severe pain (7–10/10)'],
       concs: [{ amt: 1, unit: 'mg', vol: 1, total: 1, pack: AMP }, { amt: 2, unit: 'mg', vol: 1, total: 1, pack: V }],
-      doses: [[0.2, 'mg'], [0.4, 'mg'], [0.5, 'mg'], [1, 'mg'], [1.5, 'mg']] },
+      doses: [[0.5, 'mg'], [0.8, 'mg'], [1, 'mg'], [1.5, 'mg'], [2, 'mg']] },
+    { id: 'hydromorphone-pfs', drug: 'Hydromorphone HCl', route: 'IV', routeLabel: 'IV push', sched: 'C-II', cap: '#8fd3b0',
+      freqs: ['q3h', 'q4h'], prn: ['severe pain (7–10/10)', 'moderate pain (4–6/10)'],
+      concs: [{ amt: 0.5, unit: 'mg', vol: 0.5, total: 0.5, pack: 'prefilled syringe', device: 'pfs05' }],
+      doses: [[0.2, 'mg'], [0.4, 'mg']] },
     { id: 'fentanyl-iv', drug: 'Fentanyl citrate', route: 'IV', routeLabel: 'IV push', sched: 'C-II', cap: '#2980b9',
       freqs: ['q1h', 'q2h'], prn: ['severe pain (7–10/10)'],
       concs: [{ amt: 100, unit: 'mcg', vol: 2, total: 2, pack: AMP }],
       doses: [[25, 'mcg'], [50, 'mcg'], [75, 'mcg'], [100, 'mcg']] },
     { id: 'ondansetron-iv', drug: 'Ondansetron', route: 'IV', routeLabel: 'IV push', cap: '#f1c40f',
       freqs: ['q8h', 'q6h'], prn: ['nausea/vomiting'],
-      concs: [{ amt: 4, unit: 'mg', vol: 2, total: 2, pack: V }, { amt: 40, unit: 'mg', vol: 20, total: 20, pack: MDV }],
+      concs: [{ amt: 4, unit: 'mg', vol: 2, total: 2, pack: V }],
       doses: [[4, 'mg'], [2, 'mg'], [8, 'mg']] },
     { id: 'ketorolac-iv', drug: 'Ketorolac tromethamine', route: 'IV', routeLabel: 'IV push', cap: '#16a085',
       freqs: ['q6h'], prn: ['moderate pain (4–6/10)', 'moderate to severe pain'],
@@ -100,7 +115,7 @@
     { id: 'haloperidol-im', drug: 'Haloperidol lactate', route: 'IM', routeLabel: 'IM', cap: '#34495e',
       freqs: ['q4h', 'q6h'], prn: ['severe agitation'],
       concs: [{ amt: 5, unit: 'mg', vol: 1, total: 1, pack: V }],
-      doses: [[1, 'mg'], [2, 'mg'], [2.5, 'mg'], [5, 'mg'], [10, 'mg']] },
+      doses: [[0.5, 'mg'], [1, 'mg'], [2, 'mg'], [2.5, 'mg'], [5, 'mg']] },
     { id: 'naloxone-iv', drug: 'Naloxone HCl', route: 'IV', routeLabel: 'IV push', cap: '#2ecc71',
       freqs: ['q2–3 min'], prn: ['respiratory depression (RR < 8)'],
       concs: [{ amt: 0.4, unit: 'mg', vol: 1, total: 1, pack: AMP }],
@@ -108,11 +123,11 @@
     { id: 'glucagon-sq', drug: 'Glucagon', route: 'SQ', routeLabel: 'subcutaneous', cap: '#e74c3c',
       freqs: ['once'], prn: ['severe hypoglycemia, unable to take PO'],
       concs: [{ amt: 1, unit: 'mg', vol: 1, total: 1, pack: 'reconstituted vial' }],
-      doses: [[1, 'mg'], [0.5, 'mg'], [0.25, 'mg']] },
+      doses: [[1, 'mg']] },
     { id: 'heparin-sq', drug: 'Heparin sodium', route: 'SQ', routeLabel: 'subcutaneous', cap: '#3498db',
       freqs: ['q8h', 'q12h'], indic: 'DVT prophylaxis',
       concs: [{ amt: 5000, unit: 'units', vol: 1, total: 1, pack: V }, { amt: 10000, unit: 'units', vol: 1, total: 1, pack: V }],
-      doses: [[5000, 'units'], [2500, 'units'], [7500, 'units']] },
+      doses: [[5000, 'units']] },
     { id: 'epinephrine-im', drug: 'Epinephrine', route: 'IM', routeLabel: 'IM', cap: '#ecf0f1',
       freqs: ['once', 'q5–15 min'], prn: ['anaphylaxis'],
       concs: [{ amt: 1, unit: 'mg', vol: 1, total: 1, pack: AMP }],
@@ -127,11 +142,11 @@
       doses: [[5, 'mg'], [10, 'mg'], [20, 'mg']] },
     { id: 'labetalol-iv', drug: 'Labetalol HCl', route: 'IV', routeLabel: 'IV push', cap: '#f39c12',
       freqs: ['q4h', 'q6h'], prn: ['SBP > 180 mmHg', 'HR > 120 bpm'],
-      concs: [{ amt: 100, unit: 'mg', vol: 20, total: 20, pack: MDV }],
-      doses: [[10, 'mg'], [20, 'mg'], [40, 'mg'], [30, 'mg']] },
+      concs: [{ amt: 20, unit: 'mg', vol: 4, total: 4, pack: 'prefilled Carpuject™ cartridge', device: 'carp5' }],
+      doses: [[10, 'mg'], [20, 'mg']] },
     { id: 'metoprolol-iv', drug: 'Metoprolol tartrate', route: 'IV', routeLabel: 'IV push', cap: '#95a5a6',
       freqs: ['q6h', 'q12h'], indic: 'tachycardia',
-      concs: [{ amt: 5, unit: 'mg', vol: 5, total: 5, pack: AMP }],
+      concs: [{ amt: 5, unit: 'mg', vol: 5, total: 5, pack: V }],
       doses: [[2.5, 'mg'], [5, 'mg'], [3, 'mg'], [4, 'mg']] }
   ];
 

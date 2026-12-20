@@ -39,7 +39,7 @@
 
   /* ---- Dimensional analysis ---- */
   function cancelUnits(da) {
-    const nums = [{ u: da.start.u, key: 's' }], dens = [];
+    const nums = [{ u: da.start.u, key: 's' }], dens = da.start.den ? [{ u: da.start.den.u, key: 'sd' }] : [];
     da.factors.forEach((f, i) => { nums.push({ u: f.num.u, key: 'n' + i }); dens.push({ u: f.den.u, key: 'd' + i }); });
     const cancelled = {};
     dens.forEach((d) => {
@@ -49,7 +49,7 @@
     return cancelled;
   }
   function daValue(da) {
-    return da.factors.reduce((acc, f) => (acc * f.num.v) / f.den.v, da.start.v);
+    return da.factors.reduce((acc, f) => (acc * f.num.v) / f.den.v, da.start.den ? da.start.v / da.start.den.v : da.start.v);
   }
   const unitNoun = (u) => ({ tablet: 'tab', capsule: 'cap' }[u] || u);
 
@@ -84,6 +84,11 @@
       const units = d[0];
       best = units <= 30 ? 'ins30' : units <= 50 ? 'ins50' : 'ins100';
       accepted = [best];
+    } else if (c.device) {
+      /* prefilled: give from the device itself and waste down to the dose */
+      if (volume > S()[c.device].fill + 1e-9) return null;
+      accepted = [c.device];
+      best = c.device;
     } else {
       accepted = acceptedSyringes(t.route, volume);
       best = accepted[0];
@@ -100,7 +105,7 @@
       drug: t.drug,
       order: { drug: t.drug, dose: { v: d[0], u: d[1] }, route: t.route, routeLabel: t.routeLabel, freq: t.freqs[n % t.freqs.length],
         prn: t.prn ? t.prn[(n >> 1) % t.prn.length] : null, indic: t.indic || null },
-      product: { kind: 'vial', pack: c.pack, conc: { amt: c.amt, unit: c.unit, vol: c.vol }, total: c.total, sched: t.sched || null, cap: t.cap, insulin: !!t.insulin, route: t.route },
+      product: { kind: 'vial', device: c.device || null, pack: c.pack, conc: { amt: c.amt, unit: c.unit, vol: c.vol }, total: c.total, sched: t.sched || null, cap: t.cap, insulin: !!t.insulin, route: t.route },
       answer: { volume, accepted, best, needles: t.insulin ? [] : NEEDLE_RULES[t.route], tick: Math.round(volume / S()[best].minor), da }
     };
   }
@@ -233,7 +238,13 @@
     // 2. syringe
     const synOk = !!syr && a.accepted.includes(syr.id);
     let synMsg = '';
-    if (!synOk && syr) {
+    const dev = q.product.device ? S()[q.product.device] : null;
+    if (!synOk && syr && dev) {
+      synMsg = q.order.drug + ' comes in a ' + q.product.pack + ' with its own mL graduations. Give it from the ' + (dev.holder ? 'cartridge in its holder' : 'prefilled syringe') +
+        ': push the plunger in to waste the extra down to the dose, then give it through the needleless connector. Do not transfer it into another syringe.';
+    } else if (!synOk && syr && syr.prefilled) {
+      synMsg = 'This medication is supplied in a vial, so there is no prefilled device: draw it up in a syringe.';
+    } else if (!synOk && syr) {
       if (syr.group === 'insulin' && !isIns) synMsg = 'Insulin syringes are calibrated in units of U-100 insulin only. For ' + q.order.drug + ' the marks do not mean mg, units of the drug, or mL. (1 "unit" on an insulin syringe is just 0.01 mL.) Use a syringe marked in mL.';
       else if (isIns && syr.group !== 'insulin') synMsg = 'U-100 insulin must be measured in an insulin syringe, which is marked in units.';
       else if (syr.cap < a.volume - 1e-9 && syr.group !== 'insulin') synMsg = 'A ' + syr.label + ' syringe cannot hold ' + fmt(a.volume) + ' mL.';
@@ -243,7 +254,7 @@
       else synMsg = 'Use the smallest syringe that holds the volume (' + fmt(a.volume) + ' mL → ' + S()[a.best].label + ') so the graduations are fine enough to measure it accurately.';
     }
     const bestLabel = a.accepted.map((id) => S()[id].label + (S()[id].sub ? ' ' + S()[id].sub : '')).join(' or ');
-    parts.push({ key: 'syringe', label: 'Syringe', ok: synOk, msg: synMsg, yours: syr ? syr.label + ' ' + syr.sub : '—', correct: bestLabel });
+    parts.push({ key: 'syringe', label: dev ? 'Device' : 'Syringe', ok: synOk, msg: synMsg, yours: syr ? syr.label + ' ' + syr.sub : '—', correct: bestLabel });
 
     // 3. needle (only applies to a Luer-Lock syringe for IM / subcutaneous; fixed-needle syringes and IV push have no needle step)
     const needleApplies = !isIns && !!syr && !syr.attached && q.order.route !== 'IV';
@@ -277,7 +288,10 @@
       drawn = round(r.tick * syr.minor);
       drawOk = Math.abs(drawn - a.volume) < 1e-6;
       yours = fmt(round(drawn * syr.scale, 4)) + ' ' + syr.unit + (syr.scale === 100 ? ' (' + fmt(drawn) + ' mL)' : '');
-      if (!drawOk) {
+      if (!drawOk && syr.prefilled) {
+        drawMsg = drawn > a.volume ? 'You left ' + fmt(drawn) + ' mL in the device. Push the plunger in further to waste down to ' + fmt(a.volume) + ' mL.'
+          : 'You wasted too much: only ' + fmt(drawn) + ' mL is left and the dose is ' + fmt(a.volume) + ' mL. Wasted medication cannot be drawn back, so you would need a new ' + (syr.holder ? 'cartridge' : 'syringe') + '.';
+      } else if (!drawOk) {
         if (syr.cap < a.volume - 1e-9) drawMsg = 'The syringe you chose cannot hold the dose.';
         else if (!onGrid(a.volume, syr.id)) drawMsg = 'This syringe cannot measure ' + fmt(a.volume) + ' mL exactly, which is another reason to pick the right syringe size.';
         else if (syr.group === 'insulin' && !isIns) drawMsg = 'You drew up ' + fmt(drawn) + ' mL, a fraction of the ' + fmt(a.volume) + ' mL needed. Units on an insulin syringe are not mg and not mL.';
@@ -286,7 +300,7 @@
     }
     const targetSyr = S()[a.best];
     const correctDraw = fmt(round(a.volume * targetSyr.scale, 4)) + ' ' + targetSyr.unit + (targetSyr.scale === 100 ? ' (' + fmt(a.volume) + ' mL)' : '');
-    parts.push({ key: 'draw', label: 'Plunger / amount drawn up', ok: drawOk, msg: drawMsg, yours, correct: correctDraw });
+    parts.push({ key: 'draw', label: syr && syr.prefilled ? 'Wasted down to' : 'Plunger / amount drawn up', ok: drawOk, msg: drawMsg, yours, correct: correctDraw });
     return parts;
   }
 
@@ -356,6 +370,12 @@
     }
     if (q.category === 'insulin') return 'U-100 insulin is 100 units in every 1 mL, and an insulin syringe is marked in units, so you draw up exactly the ordered ' + doseText(q) + ' with no mL calculation.';
     const c = q.product.conc, doseU = q.order.dose.v * kOf(q.order.dose.u, c.unit);
+    if (q.product.device) {
+      const fill = q.product.total, waste = round(fill - q.answer.volume);
+      return 'The ' + q.product.pack + ' holds ' + fmt(c.amt) + ' ' + c.unit + ' in ' + fmt(c.vol) + ' mL. The order is ' + doseText(q) + ', so ' +
+        (waste > 0 ? 'waste ' + fmt(waste) + ' mL (' + fmt(round(waste * c.amt / c.vol)) + ' ' + c.unit + ') and give the remaining ' + fmt(q.answer.volume) + ' mL.' : 'give the whole ' + fmt(fill) + ' mL with nothing to waste.') +
+        (q.product.sched && waste > 0 ? ' Waste a controlled substance with a second nurse as witness, following facility policy.' : '');
+    }
     const per = q.category === 'recon' ? 'After reconstitution, the solution contains ' + fmt(c.amt) + ' ' + c.unit + ' in ' + fmt(c.vol) + ' mL' : 'The vial has ' + fmt(c.amt) + ' ' + c.unit + ' in ' + fmt(c.vol) + ' mL';
     const cmp = doseU > c.amt ? 'more than' : doseU < c.amt ? 'less than' : 'the same as';
     const exp = cmp === 'less than' ? 'less than ' + fmt(c.vol) + ' mL' : cmp === 'more than' ? 'more than ' + fmt(c.vol) + ' mL' : 'exactly ' + fmt(c.vol) + ' mL';
